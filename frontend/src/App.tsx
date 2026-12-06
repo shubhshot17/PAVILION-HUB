@@ -29,7 +29,6 @@ function NotFound() {
 export default function App() {
   return (
     <AuthProvider>
-    <AuthProvider>
     <TooltipProvider>
       <BrowserRouter>
         <Routes>

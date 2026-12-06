@@ -1,6 +1,6 @@
 import type {
   BallInput, Dashboard, Leaders, MatchDetail, MatchSummary, Player, PlayerProfile,
-  Team, TeamDetail, Tournament, TournamentDetail,
+  Team, TeamDetail, Tournament, TournamentDetail, User,
 } from './types'
 
 /**
