@@ -20,10 +20,21 @@ const NAV = [
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
-      <span className="summer-gradient flex size-9 shrink-0 items-center justify-center rounded-xl text-white shadow-sm">
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M7 5.5c2.5 3 2.5 10 0 13M17 5.5c-2.5 3-2.5 10 0 13" strokeDasharray="1.5 2.5" />
+      <span className="pavilion-logo flex size-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm">
+        <svg viewBox="0 0 48 48" className="size-8" aria-hidden="true">
+          {/* Pavilion triangle roof hovering over the gate */}
+          <path d="M10 25.5 24 8l14 17.5" fill="none" stroke="#FDE68A" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="24" cy="8" r="1.6" fill="#FDE68A" />
+          {/* Three stumps */}
+          <rect x="13" y="27" width="4.5" height="16" rx="1.2" fill="#FFF7ED" />
+          <rect x="21.75" y="27" width="4.5" height="16" rx="1.2" fill="#FDE68A" />
+          <rect x="30.5" y="27" width="4.5" height="16" rx="1.2" fill="#FFF7ED" />
+          {/* Bails sitting on the stumps */}
+          <rect x="12" y="23" width="10.5" height="2.8" rx="1.4" fill="#FDE68A" />
+          <rect x="25.5" y="23" width="10.5" height="2.8" rx="1.4" fill="#FDE68A" />
+          {/* Red cricket ball in flight with seam */}
+          <circle cx="37" cy="10.5" r="5.2" fill="#DC2626" stroke="#7F1D1D" strokeWidth="1" />
+          <path d="M34.8 7.4c1.5 1.3 1.6 2.7.7 3.9-.9 1.2-.7 2.5.8 3.6" stroke="#FDE68A" strokeWidth="1" strokeLinecap="round" strokeDasharray=".8 1.4" />
         </svg>
       </span>
       {!compact && (
