@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react'
 import { EmptyState, PageHeader, TeamBadge } from '@/components/common'
 import { Field, NativeSelect, useAction } from '@/components/form'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { toLocalInput } from '@/lib/format'
@@ -17,6 +18,7 @@ export function NewMatchPage() {
   const [tournamentId, setTournamentId] = useState(params.get('tournamentId') ?? '')
   const [teamAId, setTeamAId] = useState('')
   const [teamBId, setTeamBId] = useState('')
+  const [instantStart, setInstantStart] = useState(false)
   const [overs, setOvers] = useState(20)
   const { busy, run } = useAction()
 
@@ -43,6 +45,7 @@ export function NewMatchPage() {
       tournamentId: tournamentId || undefined,
       teamAId,
       teamBId,
+      instantStart,
       overs,
       title: String(form.get('title') ?? '').trim() || undefined,
       venue: String(form.get('venue') ?? '').trim() || undefined,
@@ -55,7 +58,7 @@ export function NewMatchPage() {
     return (
       <>
         <PageHeader title="New match" />
-        <EmptyState title="You need two teams first" description="Create both teams and add their players, then come back."
+        <EmptyState title="You need two teams first" description="Create both teams, then come back. You can add players during match setup."
           action={<Button asChild><Link to="/teams?new=1"><Plus /> Create a team</Link></Button>} />
       </>
     )
@@ -95,6 +98,14 @@ export function NewMatchPage() {
             </div>
           </Field>
         </div>
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border p-3">
+          <Checkbox checked={instantStart} onCheckedChange={(checked) => setInstantStart(checked === true)} />
+          <span className="grid gap-1">
+            <span className="text-sm font-semibold">Instant match start</span>
+            <span className="text-xs text-muted-foreground">Add player names during match setup instead of preparing full team squads first.</span>
+          </span>
+        </label>
 
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Overs" htmlFor="m-overs">

@@ -87,6 +87,7 @@ export const api = {
   createMatch: (data: Record<string, unknown>) => post<MatchDetail>('/matches', data),
   deleteMatch: (id: string) => del(`/matches/${id}`),
   startMatch: (id: string, data: Record<string, unknown>) => post<MatchDetail>(`/matches/${id}/start`, data),
+  addMatchPlayer: (id: string, data: { teamId: string; name: string }) => post<Player>(`/matches/${id}/players`, data),
   setCrease: (id: string, data: { strikerId?: string; nonStrikerId?: string; bowlerId?: string }) =>
     patch<MatchDetail>(`/matches/${id}/crease`, data),
   recordBall: (id: string, ball: BallInput) => post<MatchDetail>(`/matches/${id}/balls`, ball),

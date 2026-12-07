@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Coins, Play, UserPlus } from 'lucide-react'
 import { ErrorState, LoadingBlock, PageHeader, TeamBadge } from '@/components/common'
 import { Field, NativeSelect, useAction } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
 import { useApi } from '@/hooks/use-api'
 import { api } from '@/lib/api'
 import { ROLE_LABEL } from '@/lib/format'
@@ -42,6 +43,7 @@ function SetupForm({ match }: { match: MatchDetail }) {
   const [xi, setXi] = useState<Record<string, string[]>>(() => Object.fromEntries(
     teams.map((team) => [team.id, (match.squads[team.id] ?? []).slice(0, 11).map((p) => p.id)]),
   ))
+  const [squads, setSquads] = useState(match.squads)
   const [striker, setStriker] = useState('')
   const [nonStriker, setNonStriker] = useState('')
   const [bowler, setBowler] = useState('')
@@ -49,7 +51,7 @@ function SetupForm({ match }: { match: MatchDetail }) {
   const other = (id: string) => (id === match.teamA.id ? match.teamB : match.teamA)
   const batting = tossWinnerId && decision ? (decision === 'bat' ? teams.find((t) => t.id === tossWinnerId)! : other(tossWinnerId)) : null
   const bowling = batting ? other(batting.id) : null
-  const playersOf = (team: Team | null) => (team ? (match.squads[team.id] ?? []).filter((p) => xi[team.id]?.includes(p.id)) : [])
+  const playersOf = (team: Team | null) => (team ? (squads[team.id] ?? []).filter((p) => xi[team.id]?.includes(p.id)) : [])
 
   useEffect(() => {
     setStriker(''); setNonStriker(''); setBowler('')
@@ -57,6 +59,21 @@ function SetupForm({ match }: { match: MatchDetail }) {
 
   const ready = batting && striker && nonStriker && bowler && striker !== nonStriker
     && teams.every((team) => (xi[team.id]?.length ?? 0) >= 2)
+
+  async function addPlayer(event: FormEvent<HTMLFormElement>, team: Team) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const name = String(data.get('name') ?? '').trim()
+    const player = await run(() => api.createPlayer({ teamId: team.id, name }), 'Player added to team')
+    if (!player) return
+    setSquads((current) => ({ ...current, [team.id]: [...(current[team.id] ?? []), player] }))
+    setXi((current) => ({
+      ...current,
+      [team.id]: [...(current[team.id] ?? []), player.id],
+    }))
+    form.reset()
+  }
 
   async function start() {
     const updated = await run(() => api.startMatch(match.id, {
@@ -86,7 +103,7 @@ function SetupForm({ match }: { match: MatchDetail }) {
       <Step number={2} title="Playing XI">
         <div className="grid gap-4 md:grid-cols-2">
           {teams.map((team) => {
-            const squad = match.squads[team.id] ?? []
+            const squad = squads[team.id] ?? []
             const chosen = xi[team.id] ?? []
             return (
               <div key={team.id} className="rounded-2xl border">
@@ -95,24 +112,35 @@ function SetupForm({ match }: { match: MatchDetail }) {
                   <span className="flex-1 truncate font-bold">{team.name}</span>
                   <span className={cn('tabular text-xs font-bold', chosen.length < 2 ? 'text-destructive' : 'text-success')}>{chosen.length} selected</span>
                 </div>
-                {squad.length < 2 ? (
+                {squad.length < 2 && !match.instantStart ? (
                   <div className="p-4 text-center text-sm text-muted-foreground">
                     Needs at least 2 players.
                     <Button asChild size="sm" variant="outline" className="mt-2 w-full"><Link to={`/teams/${team.id}`}><UserPlus /> Add players</Link></Button>
                   </div>
                 ) : (
-                  <div className="max-h-72 overflow-y-auto p-1">
-                    {squad.map((player) => (
-                      <label key={player.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-muted">
-                        <Checkbox checked={chosen.includes(player.id)} onCheckedChange={(checked) => setXi((current) => ({
-                          ...current,
-                          [team.id]: checked ? [...chosen, player.id] : chosen.filter((id) => id !== player.id),
-                        }))} />
-                        <span className="flex-1 text-sm font-medium">{player.name}</span>
-                        <span className="text-xs text-muted-foreground">{ROLE_LABEL[player.role]}</span>
-                      </label>
-                    ))}
-                  </div>
+                  <>
+                    {squad.length > 0 && (
+                      <div className="max-h-72 overflow-y-auto p-1">
+                        {squad.map((player) => (
+                          <label key={player.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-muted">
+                            <Checkbox checked={chosen.includes(player.id)} onCheckedChange={(checked) => setXi((current) => ({
+                              ...current,
+                              [team.id]: checked ? [...chosen, player.id] : chosen.filter((id) => id !== player.id),
+                            }))} />
+                            <span className="flex-1 text-sm font-medium">{player.name}</span>
+                            <span className="text-xs text-muted-foreground">{ROLE_LABEL[player.role]}</span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                    {match.instantStart && chosen.length < 15 && (
+                      <form onSubmit={(event) => addPlayer(event, team)} className="flex gap-2 border-t p-2">
+                        <Input name="name" required maxLength={60} placeholder="Player name" aria-label={`Add a player to ${team.name}`} />
+                        <Button type="submit" size="sm" variant="outline" disabled={busy}><UserPlus /> Add</Button>
+                      </form>
+                    )}
+                    {chosen.length < 2 && <p className="px-3 pb-2 text-center text-xs text-muted-foreground">Select at least 2 players to continue.</p>}
+                  </>
                 )}
               </div>
             )

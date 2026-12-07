@@ -4,7 +4,7 @@ import type { MatchSummary } from './types'
 
 const team = (id: string, shortName: string) => ({ id, name: `${shortName} XI`, shortName, color: '#000000' })
 const base: MatchSummary = {
-  id: 'm', title: null, tournamentId: null, tournamentName: null, venue: null, date: new Date().toISOString(),
+  id: 'm', title: null, instantStart: false, tournamentId: null, tournamentName: null, venue: null, date: new Date().toISOString(),
   overs: 10, status: 'live', teamA: team('a', 'AAA'), teamB: team('b', 'BBB'), toss: null, scores: [], result: null,
 }
 

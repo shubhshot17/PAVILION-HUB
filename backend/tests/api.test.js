@@ -53,6 +53,7 @@ test('tournament → match → ball-by-ball scoring → result, table, stats and
   assert.match(tournament.shareCode, /^[a-z0-9]{8}$/)
   const match = await ok('POST', '/matches', { tournamentId: tournament.id, teamAId: lions.id, teamBId: tigers.id })
   assert.equal(match.overs, 1, 'match inherits tournament overs')
+  assert.equal(match.instantStart, false)
 
   let state = await ok('POST', `/matches/${match.id}/start`, {
     tossWinnerId: lions.id,
@@ -109,4 +110,44 @@ test('tournament → match → ball-by-ball scoring → result, table, stats and
 
   assert.equal((await call('DELETE', `/players/${l[0].id}`)).status, 409, 'players with records are kept')
   assert.equal((await call('GET', '/tournaments/code/nope')).status, 404)
+})
+
+test('instant match start lets players be added during setup and play', async () => {
+  const home = await ok('POST', '/teams', { name: 'Quick home' })
+  const away = await ok('POST', '/teams', { name: 'Quick away' })
+  const match = await ok('POST', '/matches', {
+    teamAId: home.id, teamBId: away.id, instantStart: true,
+  })
+
+  assert.equal(match.instantStart, true)
+  assert.deepEqual(match.squads, { [home.id]: [], [away.id]: [] })
+
+  const players = await Promise.all([home, away].map(async (team) => Promise.all(
+    ['One', 'Two'].map((name) => ok('POST', '/players', { teamId: team.id, name: `${team.name} ${name}` })),
+  )))
+  const [homePlayers, awayPlayers] = players
+  const started = await ok('POST', `/matches/${match.id}/start`, {
+    tossWinnerId: home.id,
+    tossDecision: 'bat',
+    playingXI: { [home.id]: homePlayers.map((player) => player.id), [away.id]: awayPlayers.map((player) => player.id) },
+    strikerId: homePlayers[0].id,
+    nonStrikerId: homePlayers[1].id,
+    bowlerId: awayPlayers[0].id,
+  })
+
+  assert.equal(started.status, 'live')
+  assert.equal(started.live.strikerId, homePlayers[0].id)
+
+  let state = await ok('POST', `/matches/${match.id}/balls`, {
+    runs: 0, wicket: { type: 'bowled', playerOutId: homePlayers[0].id },
+  })
+  assert.equal(state.status, 'live', 'instant match uses a full XI for all-out rules')
+  assert.equal(state.live.needsBatter, true)
+
+  const substitute = await ok('POST', `/matches/${match.id}/players`, {
+    teamId: home.id, name: 'Quick home Three',
+  })
+  state = await ok('PATCH', `/matches/${match.id}/crease`, { strikerId: substitute.id })
+  assert.ok(state.playingXI[home.id].includes(substitute.id))
+  assert.equal(state.live.needsBatter, false)
 })

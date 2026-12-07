@@ -54,6 +54,7 @@ export interface MatchResult {
 export interface MatchSummary {
   id: string
   title: string | null
+  instantStart: boolean
   tournamentId: string | null
   tournamentName: string | null
   venue: string | null

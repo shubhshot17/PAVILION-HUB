@@ -48,6 +48,7 @@ export function matchSummary(match, teamsById, tournamentsById = new Map()) {
   return {
     id: match._id,
     title: match.title ?? null,
+    instantStart: match.instantStart ?? false,
     tournamentId: match.tournamentId ?? null,
     tournamentName: tournamentsById.get(match.tournamentId)?.name ?? null,
     venue: match.venue ?? null,

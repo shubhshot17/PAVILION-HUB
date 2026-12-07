@@ -72,6 +72,7 @@ export async function createMatch(data, extra = {}) {
     _id: newId(),
     tournamentId,
     title: text(data, 'title') ?? null,
+    instantStart: data.instantStart === true,
     teamAId,
     teamBId,
     venue: text(data, 'venue') ?? null,
@@ -161,6 +162,33 @@ export async function startMatch(matchId, data) {
     },
   })
   return refresh(matchId)
+}
+
+export async function addMatchPlayer(matchId, data) {
+  const match = notFound(await db().matches.findOne({ _id: matchId }), 'Match')
+  if (match.status !== 'live') throw new HttpError(409, 'Players can only be added to a live match')
+  if (!match.instantStart) throw new HttpError(409, 'This match does not use instant start')
+
+  const teamId = text(data, 'teamId', { required: true, max: 40 })
+  if (![match.teamAId, match.teamBId].includes(teamId)) {
+    throw new HttpError(400, 'Player team must belong to this match')
+  }
+  const playingXI = match.playingXI?.[teamId] ?? []
+  if (playingXI.length >= 15) throw new HttpError(409, 'This team already has the maximum 15 players')
+
+  const player = {
+    _id: newId(),
+    teamId,
+    name: text(data, 'name', { required: true, max: 60 }),
+    role: 'batter',
+    createdAt: new Date().toISOString(),
+  }
+  await db().players.insertOne(player)
+  await db().matches.updateOne(
+    { _id: matchId },
+    { $push: { [`playingXI.${teamId}`]: player._id }, $set: { updatedAt: new Date().toISOString() } },
+  )
+  return playerApi(player)
 }
 
 function currentInnings(state) {

@@ -3,7 +3,7 @@ import { db } from '../db/mongo.js'
 import { body } from '../lib/validate.js'
 import { summarize } from '../services/context.js'
 import {
-  abandonMatch, createMatch, deleteMatch, endInnings, matchDetail, recordBall,
+  abandonMatch, addMatchPlayer, createMatch, deleteMatch, endInnings, matchDetail, recordBall,
   setCrease, startMatch, startNextInnings, undoBall, updateMatch,
 } from '../services/matches.js'
 
@@ -27,6 +27,7 @@ router.delete('/:id', async (req, res) => {
 })
 
 router.post('/:id/start', async (req, res) => res.json(await startMatch(req.params.id, body(req))))
+router.post('/:id/players', async (req, res) => res.status(201).json(await addMatchPlayer(req.params.id, body(req))))
 router.patch('/:id/crease', async (req, res) => res.json(await setCrease(req.params.id, body(req))))
 router.post('/:id/balls', async (req, res) => res.status(201).json(await recordBall(req.params.id, body(req))))
 router.delete('/:id/balls/last', async (req, res) => res.json(await undoBall(req.params.id)))

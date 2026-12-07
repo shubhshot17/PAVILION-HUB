@@ -191,7 +191,7 @@ export function computeMatch(match, balls, { name, teamName }) {
     innings.push(computeInnings(balls.filter((ball) => ball.innings === index), {
       battingTeamId: meta.battingTeamId,
       bowlingTeamId: meta.bowlingTeamId,
-      xiSize: match.playingXI?.[meta.battingTeamId]?.length ?? 11,
+      xiSize: match.instantStart ? 11 : match.playingXI?.[meta.battingTeamId]?.length ?? 11,
       maxBalls,
       closed: meta.closed,
       target: index === 1 ? innings[0].runs + 1 : null,
@@ -203,7 +203,7 @@ export function computeMatch(match, balls, { name, teamName }) {
   if (innings.length === 2 && innings[1].complete) {
     const [first, second] = innings
     if (second.runs > first.runs) {
-      const xi = match.playingXI?.[second.battingTeamId]?.length ?? 11
+      const xi = match.instantStart ? 11 : match.playingXI?.[second.battingTeamId]?.length ?? 11
       result = {
         winnerId: second.battingTeamId,
         tie: false,

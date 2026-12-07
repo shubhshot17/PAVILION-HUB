@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeft, ArrowLeftRight, ClipboardList, MoreVertical, Share2, Trophy, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -9,6 +9,7 @@ import { ShareDialog } from '@/components/share-dialog'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
 import { useApi } from '@/hooks/use-api'
 import { api } from '@/lib/api'
 import type { BallInput, ExtraType, MatchDetail, Player, WicketType } from '@/lib/types'
@@ -70,15 +71,26 @@ function useScoringContext(match: MatchDetail) {
   }, [match])
 }
 
-function PickerDialog({ open, title, description, players, onPick, detail, footer }: {
+function PickerDialog({ open, title, description, players, onPick, onAddPlayer, busy = false, detail, footer }: {
   open: boolean
   title: string
   description: string
   players: Player[]
   onPick: (player: Player) => void
+  onAddPlayer?: (name: string) => void
+  busy?: boolean
   detail?: (player: Player) => ReactNode
   footer?: ReactNode
 }) {
+  function addPlayer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const name = String(new FormData(form).get('name') ?? '').trim()
+    if (!name) return
+    onAddPlayer?.(name)
+    form.reset()
+  }
+
   return (
     <Dialog open={open}>
       <DialogContent className="sm:max-w-md" showCloseButton={false} onInteractOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
@@ -94,8 +106,18 @@ function PickerDialog({ open, title, description, players, onPick, detail, foote
               <span className="tabular text-xs text-muted-foreground">{detail?.(player)}</span>
             </button>
           ))}
-          {!players.length && <p className="py-4 text-center text-sm text-muted-foreground">No players available.</p>}
+          {!players.length && (
+            <p className="py-4 text-center text-sm text-muted-foreground">
+              {onAddPlayer ? 'No players available. Add one to continue.' : 'No players available.'}
+            </p>
+          )}
         </div>
+        {!players.length && onAddPlayer && (
+          <form onSubmit={addPlayer} className="flex gap-2">
+            <Input name="name" required maxLength={60} placeholder="Player name" aria-label="Player name" />
+            <Button type="submit" variant="outline" disabled={busy}>Add</Button>
+          </form>
+        )}
         {footer}
       </DialogContent>
     </Dialog>
@@ -267,6 +289,14 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
   const bowler = ctx.bowlerFigures(live.bowlerId)
   const blocked = busy || live.needsBatter || live.needsBowler || live.inningsComplete
   const overNumber = Math.floor(innings.legalBalls / 6) + 1
+  const addPlayerToMatch = (teamId: string, type: 'batter' | 'bowler') => (name: string) => {
+    void act(async () => {
+      const player = await api.addMatchPlayer(match.id, { teamId, name })
+      return api.setCrease(match.id, type === 'batter'
+        ? live.strikerId ? { nonStrikerId: player.id } : { strikerId: player.id }
+        : { bowlerId: player.id })
+    }, 'Player added and selected')
+  }
 
   return (
     <div className="mx-auto max-w-xl space-y-3">
@@ -363,6 +393,8 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
         description={`Who comes in for ${battingTeam.name}?`}
         players={ctx.availableBatters}
         onPick={(player) => act(() => api.setCrease(match.id, live.strikerId ? { nonStrikerId: player.id } : { strikerId: player.id }))}
+        onAddPlayer={match.instantStart && ctx.battingXI.length < 15 ? addPlayerToMatch(battingTeam.id, 'batter') : undefined}
+        busy={busy}
         footer={(
           <Button variant="ghost" size="sm" onClick={() => act(() => api.undoBall(match.id), 'Last ball undone')}>
             <Undo2 /> Undo last ball
@@ -379,6 +411,8 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
           return figures ? `${figures.overs} ov · ${figures.wickets}/${figures.runs}` : ''
         }}
         onPick={(player) => act(() => api.setCrease(match.id, { bowlerId: player.id }))}
+        onAddPlayer={match.instantStart && ctx.bowlingXI.length < 15 ? addPlayerToMatch(ctx.bowlingTeam.id, 'bowler') : undefined}
+        busy={busy}
         footer={(
           <Button variant="ghost" size="sm" onClick={() => act(() => api.undoBall(match.id), 'Last ball undone')}>
             <Undo2 /> Undo last ball
