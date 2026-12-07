@@ -1,10 +1,12 @@
 import { Link } from 'react-router'
-import { ArrowRight, CalendarDays, Plus, Radio, Shield, Trophy, Users } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowRight, CalendarDays, Plus, Quote, Radio, Shield, Trophy, Users } from 'lucide-react'
 import { EmptyState, ErrorState, LoadingBlock, SectionTitle } from '@/components/common'
 import { MatchGrid } from '@/components/match-card'
 import { Button } from '@/components/ui/button'
 import { useApi } from '@/hooks/use-api'
 import { api } from '@/lib/api'
+import { pickQuote } from '@/lib/quotes'
 
 const QUICK_ACTIONS = [
   { to: '/tournaments?new=1', label: 'Create tournament', icon: Trophy },
@@ -12,11 +14,28 @@ const QUICK_ACTIONS = [
   { to: '/teams?new=1', label: 'Add a team', icon: Shield },
 ]
 
+/** Motivational cricket quote — a new one each time the app opens. */
+function QuoteBanner() {
+  const [quote] = useState(pickQuote)
+  return (
+    <figure className="relative overflow-hidden rounded-2xl border bg-card px-5 py-4 pl-14 shadow-sm">
+      <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-primary/15">
+        <Quote className="size-12" strokeWidth={1.5} fill="currentColor" />
+      </span>
+      <blockquote className="relative">
+        <p className="text-sm font-medium italic leading-relaxed text-foreground sm:text-base">“{quote.text}”</p>
+        <figcaption className="mt-1.5 text-xs font-semibold text-muted-foreground">— {quote.author}</figcaption>
+      </blockquote>
+    </figure>
+  )
+}
+
 export function HomePage() {
   const { data, error, loading, reload } = useApi(api.dashboard, 'dashboard', { poll: 15000 })
 
   return (
     <div className="space-y-8">
+      <QuoteBanner />
       <div className="summer-gradient relative overflow-hidden rounded-3xl p-6 text-white shadow-lg sm:p-8">
         <div className="pointer-events-none absolute -top-10 -right-10 size-56 rounded-full bg-yellow-200/40 blur-2xl" />
         <div className="relative">
