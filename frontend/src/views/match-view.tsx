@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { CalendarDays, CircleDot, Coins, MapPin } from 'lucide-react'
 import { EmptyState, StatusBadge, TeamBadge } from '@/components/common'
+import { Commentary } from '@/components/commentary'
 import { BallChip, Scorecard } from '@/components/scorecard'
 import { formatDate, matchStatusLine, overs, teamScore } from '@/lib/format'
 import type { MatchDetail, Team } from '@/lib/types'
@@ -111,6 +112,7 @@ export function MatchBody({ match }: { match: MatchDetail }) {
       {match.innings.length
         ? <Scorecard match={match} />
         : <EmptyState icon={<CalendarDays />} title="Match hasn't started" description="The scorecard appears once the first ball is bowled." />}
+      <Commentary match={match} balls={match.balls} />
     </>
   )
 }

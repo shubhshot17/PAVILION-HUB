@@ -134,6 +134,8 @@ export interface MatchDetail extends MatchSummary {
   playingXI: Record<string, string[]> | null
   innings: Innings[]
   live: LiveState | null
+  /** Ball-by-ball history, used for commentary. Absent on some cached payloads. */
+  balls?: import('./scoring').StoredBall[]
 }
 
 export interface StandingRow {

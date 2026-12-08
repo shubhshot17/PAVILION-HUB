@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+﻿import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeft, ArrowLeftRight, ClipboardList, CloudOff, MoreVertical, Share2, Trophy, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -74,7 +74,7 @@ function useScoringContext(match: MatchDetail) {
       availableBatters: xi(battingTeam.id).filter((p) => !outIds.has(p.id) && !atCrease.has(p.id)),
       batter: (id: string | null) => innings.batting.find((e) => e.playerId === id),
       bowlerFigures: (id: string | null) => innings.bowling.find((e) => e.playerId === id),
-      name: (id: string | null) => [...xi(match.teamA.id), ...xi(match.teamB.id)].find((p) => p.id === id)?.name ?? '—',
+      name: (id: string | null) => [...xi(match.teamA.id), ...xi(match.teamB.id)].find((p) => p.id === id)?.name ?? 'â€”',
     }
   }, [match])
 }
@@ -275,7 +275,10 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
   const [wicketOpen, setWicketOpen] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const [offline, setOffline] = useState<{ balls: StoredBall[]; queue: OfflineAction[] } | null>(null)
+  // Balls come from the loaded snapshot; the scorer keeps them alongside the match.
+  const [balls, setBalls] = useState<StoredBall[]>(match.balls ?? [])
+  useEffect(() => { setBalls(match.balls ?? []) }, [match])
+  const [offline, setOffline] = useState<{ queue: OfflineAction[] } | null>(null)
 
   // Track connectivity: when we go offline we keep the last known ball list.
   useEffect(() => {
@@ -284,7 +287,7 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
       if (cancelled) return
       void loadOffline(match.id).then((entry) => {
         if (cancelled) return
-        setOffline({ balls: entry?.storedBalls ?? [], queue: entry?.queue ?? [] })
+        setOffline({ queue: entry?.queue ?? [] })
       })
     }
     function goOnline() {
@@ -322,9 +325,10 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
     }
     // Synced cleanly: refresh from the server and clear the queue.
     try {
-      const fresh = await api.match(match.id)
+      const [fresh, syncedBalls] = await Promise.all([api.match(match.id), api.balls(match.id).catch(() => [] as StoredBall[])])
+      setBalls(syncedBalls)
       setMatch(fresh)
-      void saveSnapshot(fresh)
+      void saveSnapshot(fresh, syncedBalls)
     } catch { /* offline again; the queue is already cleared via the responses above */ }
     toast.success('Offline scoring synced')
   }
@@ -334,7 +338,11 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
     try {
       const fresh = await action()
       setMatch(fresh)
-      void saveSnapshot(fresh)
+      // Keep the cached ball list in step so commentary works offline after a reload.
+      void api.balls(match.id).catch(() => [] as StoredBall[]).then((list) => {
+        setBalls(list)
+        void saveSnapshot(fresh, list)
+      })
       if (message) toast(message)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Something went wrong')
@@ -347,9 +355,8 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
   function actOffline(action: OfflineAction, applyLocal: () => { match: MatchDetail; balls: StoredBall[] }) {
     const { match: nextMatch, balls: nextBalls } = applyLocal()
     setMatch(nextMatch)
-    setOffline((current) => current
-      ? { balls: nextBalls, queue: [...current.queue, action] }
-      : { balls: nextBalls, queue: [action] })
+    setBalls(nextBalls)
+    setOffline((current) => ({ queue: [...(current?.queue ?? []), action] }))
     void enqueue(match.id, action, nextMatch, nextBalls)
   }
 
@@ -357,7 +364,7 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
     const ball: BallInput = { runs, extra }
     if (offline) {
       actOffline({ kind: 'ball', ball, crease: currentCrease(match), inningsIndex: live.inningsIndex },
-        () => applyBallLocally(match, offline.balls, ball))
+        () => applyBallLocally(match, balls, ball))
     } else {
       void act(() => api.recordBall(match.id, ball))
     }
@@ -383,7 +390,7 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
       {offline && (
         <div className="flex items-center gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm font-semibold text-amber-600 dark:text-amber-400">
           <CloudOff className="size-4 shrink-0" />
-          Offline — {offline.queue.length ? `${offline.queue.length} action${offline.queue.length === 1 ? '' : 's'} waiting to sync` : 'scoring locally'}
+          Offline â€” {offline.queue.length ? `${offline.queue.length} action${offline.queue.length === 1 ? '' : 's'} waiting to sync` : 'scoring locally'}
         </div>
       )}
       {/* Scoreboard */}
@@ -401,7 +408,7 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
         </div>
         {live.target && (
           <div className="mt-3 rounded-xl bg-white/20 px-3 py-2 text-sm font-semibold backdrop-blur">
-            Need {live.runsNeeded} off {live.ballsLeft} balls · RRR {live.requiredRunRate?.toFixed(2)}
+            Need {live.runsNeeded} off {live.ballsLeft} balls Â· RRR {live.requiredRunRate?.toFixed(2)}
           </div>
         )}
       </div>
@@ -414,7 +421,7 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
             <span className={cn('flex-1 truncate', isStriker && 'font-bold')}>{id ? ctx.name(id) : <span className="text-muted-foreground">Select batter</span>}</span>
             <span className="tabular text-lg font-extrabold">{entry?.runs ?? 0}</span>
             <span className="tabular w-10 text-sm text-muted-foreground">({entry?.balls ?? 0})</span>
-            <span className="tabular hidden w-16 text-right text-xs text-muted-foreground sm:block">{entry?.fours ?? 0}×4 {entry?.sixes ?? 0}×6</span>
+            <span className="tabular hidden w-16 text-right text-xs text-muted-foreground sm:block">{entry?.fours ?? 0}Ã—4 {entry?.sixes ?? 0}Ã—6</span>
           </div>
         ))}
         <div className="flex items-center gap-3 border-t bg-muted/40 px-4 py-2.5 text-sm">
@@ -461,14 +468,14 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
         <PadButton onClick={() => setWicketOpen(true)} disabled={blocked} className="border-live/30 bg-live text-xl text-white">OUT</PadButton>
         <PadButton onClick={() => {
           const data = { strikerId: live.nonStrikerId!, nonStrikerId: live.strikerId! }
-          if (offline) actOffline({ kind: 'crease', data }, () => applyCreaseLocally(match, offline.balls, data))
+          if (offline) actOffline({ kind: 'crease', data }, () => applyCreaseLocally(match, balls, data))
           else void act(() => api.setCrease(match.id, data), 'Strike swapped')
         }}
           disabled={busy || !live.strikerId || !live.nonStrikerId} className="text-base">
           <ArrowLeftRight className="mr-1.5 size-5" /> Swap
         </PadButton>
         <PadButton onClick={() => {
-          if (offline) actOffline({ kind: 'undo' }, () => applyUndoLocally(match, offline.balls))
+          if (offline) actOffline({ kind: 'undo' }, () => applyUndoLocally(match, balls))
           else void act(() => api.undoBall(match.id), 'Last ball undone')
         }} disabled={busy || (!innings.overHistory.length && live.inningsIndex === 0)} className="text-base">
           <Undo2 className="mr-1.5 size-5" /> Undo
@@ -480,7 +487,7 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
           onConfirm={(ball) => {
             setWicketOpen(false); setExtra(null)
             if (offline) actOffline({ kind: 'ball', ball, crease: currentCrease(match), inningsIndex: live.inningsIndex },
-              () => applyBallLocally(match, offline.balls, ball))
+              () => applyBallLocally(match, balls, ball))
             else void act(() => api.recordBall(match.id, ball))
           }} />
       )}
@@ -492,7 +499,7 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
         players={ctx.availableBatters}
         onPick={(player) => {
           const data = live.strikerId ? { nonStrikerId: player.id } : { strikerId: player.id }
-          if (offline) actOffline({ kind: 'crease', data }, () => applyCreaseLocally(match, offline.balls, data))
+          if (offline) actOffline({ kind: 'crease', data }, () => applyCreaseLocally(match, balls, data))
           else void act(() => api.setCrease(match.id, data))
         }}
         onAddPlayer={match.instantStart && ctx.battingXI.length < 15 ? addPlayerToMatch(battingTeam.id, 'batter') : undefined}
@@ -510,11 +517,11 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
         players={ctx.bowlingXI.filter((p) => p.id !== live.previousBowlerId)}
         detail={(player) => {
           const figures = ctx.bowlerFigures(player.id)
-          return figures ? `${figures.overs} ov · ${figures.wickets}/${figures.runs}` : ''
+          return figures ? `${figures.overs} ov Â· ${figures.wickets}/${figures.runs}` : ''
         }}
         onPick={(player) => {
           const data = { bowlerId: player.id }
-          if (offline) actOffline({ kind: 'crease', data }, () => applyCreaseLocally(match, offline.balls, data))
+          if (offline) actOffline({ kind: 'crease', data }, () => applyCreaseLocally(match, balls, data))
           else void act(() => api.setCrease(match.id, data))
         }}
         onAddPlayer={match.instantStart && ctx.bowlingXI.length < 15 ? addPlayerToMatch(ctx.bowlingTeam.id, 'bowler') : undefined}
@@ -527,7 +534,7 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
       />
       {live.awaitingNextInnings && (
         <NextInningsDialog match={match} busy={busy} onStart={(crease) => {
-          if (offline) actOffline({ kind: 'next-innings', data: crease }, () => applyNextInningsLocally(match, offline.balls, crease))
+          if (offline) actOffline({ kind: 'next-innings', data: crease }, () => applyNextInningsLocally(match, balls, crease))
           else void act(() => api.nextInnings(match.id, crease), '2nd innings started')
         }} />
       )}
@@ -553,7 +560,7 @@ function Finished({ match, setMatch }: { match: MatchDetail; setMatch: (m: Match
         <Button asChild><Link to={`/matches/${match.id}`}><ClipboardList /> Full scorecard</Link></Button>
         {match.tournamentShareCode && (
           <ShareDialog path={`/t/${match.tournamentShareCode}/m/${match.id}`} title="result"
-            message={`${match.result?.text} — full scorecard:`} trigger={<Button variant="outline"><Share2 /> Share result</Button>} />
+            message={`${match.result?.text} â€” full scorecard:`} trigger={<Button variant="outline"><Share2 /> Share result</Button>} />
         )}
         {match.status === 'completed' && (
           <Button variant="ghost" onClick={() => void undoLastBall(match.id, setMatch)}><Undo2 /> Undo last ball</Button>
@@ -565,17 +572,17 @@ function Finished({ match, setMatch }: { match: MatchDetail; setMatch: (m: Match
 
 export function ScorePage() {
   const { id = '' } = useParams()
-  const { data: match, error, loading, reload, setData } = useApi(async () => {
-    const fresh = await api.match(id)
-    void saveSnapshot(fresh)
-    return fresh
+  const { data: match, error, loading, reload, setData } = useApi<MatchDetail>(async () => {
+    const [fresh, balls] = await Promise.all([api.match(id), api.balls(id).catch(() => [] as StoredBall[])])
+    void saveSnapshot(fresh, balls)
+    return { ...fresh, balls }
   }, id)
 
   // Fall back to the cached snapshot when the server can't be reached.
   useEffect(() => {
     if (!error || !id) return
     void loadOffline(id).then((entry) => {
-      if (entry?.snapshot) setData(recompute(entry.snapshot, entry.storedBalls))
+      if (entry?.snapshot) setData({ ...recompute(entry.snapshot, entry.storedBalls), balls: entry.storedBalls })
     })
   }, [error, id, setData])
 
@@ -598,8 +605,9 @@ export function ScorePage() {
         }
       }
       const fresh = await api.match(id)
-      setData(fresh)
-      void saveSnapshot(fresh)
+      const balls = await api.balls(id).catch(() => [] as StoredBall[])
+      setData({ ...fresh, balls })
+      void saveSnapshot(fresh, balls)
       toast.success('Offline scoring synced')
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -615,7 +623,7 @@ export function ScorePage() {
         <Button asChild variant="ghost" size="icon" aria-label="Back to match"><Link to={`/matches/${match.id}`}><ArrowLeft /></Link></Button>
         <div className="min-w-0 flex-1">
           <div className="truncate font-bold">{match.teamA.shortName} vs {match.teamB.shortName}</div>
-          <div className="truncate text-xs text-muted-foreground">{match.tournamentName ?? 'Friendly'}{match.title ? ` · ${match.title}` : ''}</div>
+          <div className="truncate text-xs text-muted-foreground">{match.tournamentName ?? 'Friendly'}{match.title ? ` Â· ${match.title}` : ''}</div>
         </div>
         {match.status === 'live' && (
           <DropdownMenu>

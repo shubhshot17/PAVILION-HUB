@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { db } from '../db/mongo.js'
+import { HttpError } from '../middleware/errorHandler.js'
 import { body } from '../lib/validate.js'
 import { summarize } from '../services/context.js'
 import {
@@ -34,5 +35,13 @@ router.delete('/:id/balls/last', async (req, res) => res.json(await undoBall(req
 router.post('/:id/next-innings', async (req, res) => res.json(await startNextInnings(req.params.id, body(req))))
 router.post('/:id/end-innings', async (req, res) => res.json(await endInnings(req.params.id)))
 router.post('/:id/abandon', async (req, res) => res.json(await abandonMatch(req.params.id)))
+
+/** Stored balls in delivery order — used for auto commentary. */
+router.get('/:id/balls', async (req, res) => {
+  const match = await db().matches.findOne({ _id: req.params.id }, { projection: { _id: 1 } })
+  if (!match) throw new HttpError(404, 'Match not found')
+  const balls = await db().balls.find({ matchId: req.params.id }).sort({ seq: 1 }).toArray()
+  res.json(balls)
+})
 
 export default router

@@ -7,11 +7,17 @@ import { Button } from '@/components/ui/button'
 import { useApi } from '@/hooks/use-api'
 import { api } from '@/lib/api'
 import { MatchBody, MatchHero } from '@/views/match-view'
+import type { MatchDetail } from '@/lib/types'
+import type { StoredBall } from '@/lib/scoring'
 
 export function MatchPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { data: match, error, loading, reload, setData } = useApi(() => api.match(id), id, { poll: 8000 })
+  const { data: match, error, loading, reload, setData } = useApi<MatchDetail>(async () => {
+    const fresh = await api.match(id)
+    const balls = await api.balls(id).catch(() => [] as StoredBall[])
+    return { ...fresh, balls }
+  }, id, { poll: 8000 })
   const { busy, run } = useAction()
 
   if (loading && !match) return <LoadingBlock />

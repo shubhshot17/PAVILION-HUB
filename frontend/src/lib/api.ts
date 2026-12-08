@@ -2,6 +2,7 @@ import type {
   BallInput, Dashboard, Leaders, MatchDetail, MatchSummary, Player, PlayerProfile,
   Team, TeamDetail, Tournament, TournamentDetail, User,
 } from './types'
+import type { StoredBall } from './scoring'
 
 /**
  * API base URL. On a phone (Capacitor) localhost is the phone itself, so set
@@ -90,6 +91,7 @@ export const api = {
   addMatchPlayer: (id: string, data: { teamId: string; name: string }) => post<Player>(`/matches/${id}/players`, data),
   setCrease: (id: string, data: { strikerId?: string; nonStrikerId?: string; bowlerId?: string }) =>
     patch<MatchDetail>(`/matches/${id}/crease`, data),
+  balls: (id: string) => get<StoredBall[]>(`/matches/${id}/balls`),
   recordBall: (id: string, ball: BallInput) => post<MatchDetail>(`/matches/${id}/balls`, ball),
   undoBall: (id: string) => del<MatchDetail>(`/matches/${id}/balls/last`),
   nextInnings: (id: string, data: { strikerId: string; nonStrikerId: string; bowlerId: string }) =>
