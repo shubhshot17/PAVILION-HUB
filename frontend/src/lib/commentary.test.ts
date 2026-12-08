@@ -42,7 +42,7 @@ describe('commentary', () => {
     })
     expect(events).toHaveLength(4)
     expect(events[0].seq).toBe(4)
-    // Over labels: first two legal balls are 0.1 and 0.2, the wide is still 0.3, the six is 0.3.
+    // Over labels ignore the wide: legal balls are 0.1 and 0.2, then the wide ships before 0.3 (the six).
     expect(events.map((e) => e.over).reverse()).toEqual(['0.1', '0.2', '0.3', '0.3'])
     // Rahul: 4 + 1 + 6 off 3 legal balls faced.
     expect(events[0].batter).toBe('Rahul 11 (3)')

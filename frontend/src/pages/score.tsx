@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { ErrorState, LoadingBlock } from '@/components/common'
 import { Field, NativeSelect } from '@/components/form'
 import { BallChip } from '@/components/scorecard'
+import { CommentaryTicker } from '@/components/commentary-ticker'
 import { ShareDialog } from '@/components/share-dialog'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -74,7 +75,7 @@ function useScoringContext(match: MatchDetail) {
       availableBatters: xi(battingTeam.id).filter((p) => !outIds.has(p.id) && !atCrease.has(p.id)),
       batter: (id: string | null) => innings.batting.find((e) => e.playerId === id),
       bowlerFigures: (id: string | null) => innings.bowling.find((e) => e.playerId === id),
-      name: (id: string | null) => [...xi(match.teamA.id), ...xi(match.teamB.id)].find((p) => p.id === id)?.name ?? 'â€”',
+      name: (id: string | null) => [...xi(match.teamA.id), ...xi(match.teamB.id)].find((p) => p.id === id)?.name ?? '—',
     }
   }, [match])
 }
@@ -390,7 +391,7 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
       {offline && (
         <div className="flex items-center gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm font-semibold text-amber-600 dark:text-amber-400">
           <CloudOff className="size-4 shrink-0" />
-          Offline â€” {offline.queue.length ? `${offline.queue.length} action${offline.queue.length === 1 ? '' : 's'} waiting to sync` : 'scoring locally'}
+          Offline — {offline.queue.length ? `${offline.queue.length} action${offline.queue.length === 1 ? '' : 's'} waiting to sync` : 'scoring locally'}
         </div>
       )}
       {/* Scoreboard */}
@@ -408,7 +409,7 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
         </div>
         {live.target && (
           <div className="mt-3 rounded-xl bg-white/20 px-3 py-2 text-sm font-semibold backdrop-blur">
-            Need {live.runsNeeded} off {live.ballsLeft} balls Â· RRR {live.requiredRunRate?.toFixed(2)}
+            Need {live.runsNeeded} off {live.ballsLeft} balls · RRR {live.requiredRunRate?.toFixed(2)}
           </div>
         )}
       </div>
@@ -421,7 +422,7 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
             <span className={cn('flex-1 truncate', isStriker && 'font-bold')}>{id ? ctx.name(id) : <span className="text-muted-foreground">Select batter</span>}</span>
             <span className="tabular text-lg font-extrabold">{entry?.runs ?? 0}</span>
             <span className="tabular w-10 text-sm text-muted-foreground">({entry?.balls ?? 0})</span>
-            <span className="tabular hidden w-16 text-right text-xs text-muted-foreground sm:block">{entry?.fours ?? 0}Ã—4 {entry?.sixes ?? 0}Ã—6</span>
+            <span className="tabular hidden w-16 text-right text-xs text-muted-foreground sm:block">{entry?.fours ?? 0}×4 {entry?.sixes ?? 0}×6</span>
           </div>
         ))}
         <div className="flex items-center gap-3 border-t bg-muted/40 px-4 py-2.5 text-sm">
@@ -482,6 +483,8 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
         </PadButton>
       </div>
 
+      <CommentaryTicker match={match} balls={balls} />
+
       {wicketOpen && (
         <WicketDialog open ctx={ctx} extra={extra} onOpenChange={setWicketOpen}
           onConfirm={(ball) => {
@@ -517,7 +520,7 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
         players={ctx.bowlingXI.filter((p) => p.id !== live.previousBowlerId)}
         detail={(player) => {
           const figures = ctx.bowlerFigures(player.id)
-          return figures ? `${figures.overs} ov Â· ${figures.wickets}/${figures.runs}` : ''
+          return figures ? `${figures.overs} ov · ${figures.wickets}/${figures.runs}` : ''
         }}
         onPick={(player) => {
           const data = { bowlerId: player.id }
@@ -560,7 +563,7 @@ function Finished({ match, setMatch }: { match: MatchDetail; setMatch: (m: Match
         <Button asChild><Link to={`/matches/${match.id}`}><ClipboardList /> Full scorecard</Link></Button>
         {match.tournamentShareCode && (
           <ShareDialog path={`/t/${match.tournamentShareCode}/m/${match.id}`} title="result"
-            message={`${match.result?.text} â€” full scorecard:`} trigger={<Button variant="outline"><Share2 /> Share result</Button>} />
+            message={`${match.result?.text} — full scorecard:`} trigger={<Button variant="outline"><Share2 /> Share result</Button>} />
         )}
         {match.status === 'completed' && (
           <Button variant="ghost" onClick={() => void undoLastBall(match.id, setMatch)}><Undo2 /> Undo last ball</Button>
@@ -623,7 +626,7 @@ export function ScorePage() {
         <Button asChild variant="ghost" size="icon" aria-label="Back to match"><Link to={`/matches/${match.id}`}><ArrowLeft /></Link></Button>
         <div className="min-w-0 flex-1">
           <div className="truncate font-bold">{match.teamA.shortName} vs {match.teamB.shortName}</div>
-          <div className="truncate text-xs text-muted-foreground">{match.tournamentName ?? 'Friendly'}{match.title ? ` Â· ${match.title}` : ''}</div>
+          <div className="truncate text-xs text-muted-foreground">{match.tournamentName ?? 'Friendly'}{match.title ? ` · ${match.title}` : ''}</div>
         </div>
         {match.status === 'live' && (
           <DropdownMenu>
