@@ -1,6 +1,6 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, ArrowLeftRight, ClipboardList, MoreVertical, Share2, Trophy, Undo2 } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, ClipboardList, CloudOff, MoreVertical, Share2, Trophy, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ErrorState, LoadingBlock } from '@/components/common'
 import { Field, NativeSelect } from '@/components/form'
@@ -12,6 +12,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from '@/components/ui/input'
 import { useApi } from '@/hooks/use-api'
 import { api } from '@/lib/api'
+import { enqueue, loadOffline, saveSnapshot, type OfflineAction } from '@/lib/offline'
+import {
+  applyBall as applyBallLocally, applyCrease as applyCreaseLocally,
+  applyNextInnings as applyNextInningsLocally, applyUndo as applyUndoLocally,
+  currentCrease, recompute, type StoredBall,
+} from '@/lib/offline-scorer'
 import type { BallInput, ExtraType, MatchDetail, Player, WicketType } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -33,6 +39,8 @@ const WICKETS: { value: WicketType; label: string }[] = [
 ]
 
 const buzz = () => navigator.vibrate?.(12)
+
+
 
 /** Undo the last ball of a match, updating state and surfacing errors via toast. */
 async function undoLastBall(matchId: string, setMatch: (m: MatchDetail) => void) {
@@ -267,10 +275,66 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
   const [wicketOpen, setWicketOpen] = useState(false)
   const [busy, setBusy] = useState(false)
 
+  const [offline, setOffline] = useState<{ balls: StoredBall[]; queue: OfflineAction[] } | null>(null)
+
+  // Track connectivity: when we go offline we keep the last known ball list.
+  useEffect(() => {
+    let cancelled = false
+    function goOffline() {
+      if (cancelled) return
+      void loadOffline(match.id).then((entry) => {
+        if (cancelled) return
+        setOffline({ balls: entry?.storedBalls ?? [], queue: entry?.queue ?? [] })
+      })
+    }
+    function goOnline() {
+      if (cancelled) return
+      setOffline(null)
+      void syncQueue()
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) goOffline()
+    window.addEventListener('offline', goOffline)
+    window.addEventListener('online', goOnline)
+    return () => {
+      cancelled = true
+      window.removeEventListener('offline', goOffline)
+      window.removeEventListener('online', goOnline)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [match.id])
+
+  /** Replays queued offline actions against the server once we're back. */
+  async function syncQueue() {
+    const entry = await loadOffline(match.id)
+    if (!entry || !entry.queue.length) return
+    const replay = [...entry.queue]
+    for (const action of replay) {
+      try {
+        if (action.kind === 'ball') await api.recordBall(match.id, action.ball)
+        else if (action.kind === 'undo') await api.undoBall(match.id)
+        else if (action.kind === 'crease') await api.setCrease(match.id, action.data)
+        else if (action.kind === 'next-innings') await api.nextInnings(match.id, action.data)
+        else if (action.kind === 'end-innings') await api.endInnings(match.id)
+      } catch (error) {
+        toast.error(`Sync failed: ${error instanceof Error ? error.message : 'server refused an action'}. Kept for retry.`)
+        return // keep the remaining queue for the next online event / reload
+      }
+    }
+    // Synced cleanly: refresh from the server and clear the queue.
+    try {
+      const fresh = await api.match(match.id)
+      setMatch(fresh)
+      void saveSnapshot(fresh)
+    } catch { /* offline again; the queue is already cleared via the responses above */ }
+    toast.success('Offline scoring synced')
+  }
+
   async function act(action: () => Promise<MatchDetail>, message?: string) {
     setBusy(true)
     try {
-      setMatch(await action())
+      const fresh = await action()
+      setMatch(fresh)
+      void saveSnapshot(fresh)
       if (message) toast(message)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Something went wrong')
@@ -279,8 +343,24 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
     }
   }
 
+  /** Runs a scoring action; when offline it's applied locally and queued for sync. */
+  function actOffline(action: OfflineAction, applyLocal: () => { match: MatchDetail; balls: StoredBall[] }) {
+    const { match: nextMatch, balls: nextBalls } = applyLocal()
+    setMatch(nextMatch)
+    setOffline((current) => current
+      ? { balls: nextBalls, queue: [...current.queue, action] }
+      : { balls: nextBalls, queue: [action] })
+    void enqueue(match.id, action, nextMatch, nextBalls)
+  }
+
   const score = (runs: number) => {
-    void act(() => api.recordBall(match.id, { runs, extra }))
+    const ball: BallInput = { runs, extra }
+    if (offline) {
+      actOffline({ kind: 'ball', ball, crease: currentCrease(match), inningsIndex: live.inningsIndex },
+        () => applyBallLocally(match, offline.balls, ball))
+    } else {
+      void act(() => api.recordBall(match.id, ball))
+    }
     setExtra(null)
   }
 
@@ -300,6 +380,12 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
 
   return (
     <div className="mx-auto max-w-xl space-y-3">
+      {offline && (
+        <div className="flex items-center gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm font-semibold text-amber-600 dark:text-amber-400">
+          <CloudOff className="size-4 shrink-0" />
+          Offline — {offline.queue.length ? `${offline.queue.length} action${offline.queue.length === 1 ? '' : 's'} waiting to sync` : 'scoring locally'}
+        </div>
+      )}
       {/* Scoreboard */}
       <div className="summer-gradient rounded-3xl p-5 text-white shadow-lg">
         <div className="flex items-center justify-between text-sm font-semibold text-white/90">
@@ -373,18 +459,30 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
       </div>
       <div className="grid grid-cols-3 gap-2">
         <PadButton onClick={() => setWicketOpen(true)} disabled={blocked} className="border-live/30 bg-live text-xl text-white">OUT</PadButton>
-        <PadButton onClick={() => act(() => api.setCrease(match.id, { strikerId: live.nonStrikerId!, nonStrikerId: live.strikerId! }), 'Strike swapped')}
+        <PadButton onClick={() => {
+          const data = { strikerId: live.nonStrikerId!, nonStrikerId: live.strikerId! }
+          if (offline) actOffline({ kind: 'crease', data }, () => applyCreaseLocally(match, offline.balls, data))
+          else void act(() => api.setCrease(match.id, data), 'Strike swapped')
+        }}
           disabled={busy || !live.strikerId || !live.nonStrikerId} className="text-base">
           <ArrowLeftRight className="mr-1.5 size-5" /> Swap
         </PadButton>
-        <PadButton onClick={() => act(() => api.undoBall(match.id), 'Last ball undone')} disabled={busy || (!innings.overHistory.length && live.inningsIndex === 0)} className="text-base">
+        <PadButton onClick={() => {
+          if (offline) actOffline({ kind: 'undo' }, () => applyUndoLocally(match, offline.balls))
+          else void act(() => api.undoBall(match.id), 'Last ball undone')
+        }} disabled={busy || (!innings.overHistory.length && live.inningsIndex === 0)} className="text-base">
           <Undo2 className="mr-1.5 size-5" /> Undo
         </PadButton>
       </div>
 
       {wicketOpen && (
         <WicketDialog open ctx={ctx} extra={extra} onOpenChange={setWicketOpen}
-          onConfirm={(ball) => { setWicketOpen(false); setExtra(null); void act(() => api.recordBall(match.id, ball)) }} />
+          onConfirm={(ball) => {
+            setWicketOpen(false); setExtra(null)
+            if (offline) actOffline({ kind: 'ball', ball, crease: currentCrease(match), inningsIndex: live.inningsIndex },
+              () => applyBallLocally(match, offline.balls, ball))
+            else void act(() => api.recordBall(match.id, ball))
+          }} />
       )}
 
       <PickerDialog
@@ -392,7 +490,11 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
         title="Next batter"
         description={`Who comes in for ${battingTeam.name}?`}
         players={ctx.availableBatters}
-        onPick={(player) => act(() => api.setCrease(match.id, live.strikerId ? { nonStrikerId: player.id } : { strikerId: player.id }))}
+        onPick={(player) => {
+          const data = live.strikerId ? { nonStrikerId: player.id } : { strikerId: player.id }
+          if (offline) actOffline({ kind: 'crease', data }, () => applyCreaseLocally(match, offline.balls, data))
+          else void act(() => api.setCrease(match.id, data))
+        }}
         onAddPlayer={match.instantStart && ctx.battingXI.length < 15 ? addPlayerToMatch(battingTeam.id, 'batter') : undefined}
         busy={busy}
         footer={(
@@ -410,7 +512,11 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
           const figures = ctx.bowlerFigures(player.id)
           return figures ? `${figures.overs} ov · ${figures.wickets}/${figures.runs}` : ''
         }}
-        onPick={(player) => act(() => api.setCrease(match.id, { bowlerId: player.id }))}
+        onPick={(player) => {
+          const data = { bowlerId: player.id }
+          if (offline) actOffline({ kind: 'crease', data }, () => applyCreaseLocally(match, offline.balls, data))
+          else void act(() => api.setCrease(match.id, data))
+        }}
         onAddPlayer={match.instantStart && ctx.bowlingXI.length < 15 ? addPlayerToMatch(ctx.bowlingTeam.id, 'bowler') : undefined}
         busy={busy}
         footer={(
@@ -420,7 +526,10 @@ function Scorer({ match, setMatch }: { match: MatchDetail; setMatch: (m: MatchDe
         )}
       />
       {live.awaitingNextInnings && (
-        <NextInningsDialog match={match} busy={busy} onStart={(crease) => act(() => api.nextInnings(match.id, crease), '2nd innings started')} />
+        <NextInningsDialog match={match} busy={busy} onStart={(crease) => {
+          if (offline) actOffline({ kind: 'next-innings', data: crease }, () => applyNextInningsLocally(match, offline.balls, crease))
+          else void act(() => api.nextInnings(match.id, crease), '2nd innings started')
+        }} />
       )}
     </div>
   )
@@ -456,9 +565,49 @@ function Finished({ match, setMatch }: { match: MatchDetail; setMatch: (m: Match
 
 export function ScorePage() {
   const { id = '' } = useParams()
-  const { data: match, error, loading, reload, setData } = useApi(() => api.match(id), id)
+  const { data: match, error, loading, reload, setData } = useApi(async () => {
+    const fresh = await api.match(id)
+    void saveSnapshot(fresh)
+    return fresh
+  }, id)
+
+  // Fall back to the cached snapshot when the server can't be reached.
+  useEffect(() => {
+    if (!error || !id) return
+    void loadOffline(id).then((entry) => {
+      if (entry?.snapshot) setData(recompute(entry.snapshot, entry.storedBalls))
+    })
+  }, [error, id, setData])
+
+  // Replay anything queued while offline as soon as the page (re)connects.
+  useEffect(() => {
+    if (!id || error) return
+    void (async () => {
+      const entry = await loadOffline(id)
+      if (!entry || !entry.queue.length) return
+      for (const action of entry.queue) {
+        try {
+          if (action.kind === 'ball') await api.recordBall(id, action.ball)
+          else if (action.kind === 'undo') await api.undoBall(id)
+          else if (action.kind === 'crease') await api.setCrease(id, action.data)
+          else if (action.kind === 'next-innings') await api.nextInnings(id, action.data)
+          else if (action.kind === 'end-innings') await api.endInnings(id)
+        } catch (caught) {
+          toast.error(`Sync failed: ${caught instanceof Error ? caught.message : 'server refused an action'}`)
+          return
+        }
+      }
+      const fresh = await api.match(id)
+      setData(fresh)
+      void saveSnapshot(fresh)
+      toast.success('Offline scoring synced')
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, error])
+
   if (loading && !match) return <LoadingBlock />
-  if (error || !match) return <ErrorState message={error ?? 'Not found'} onRetry={reload} />
+  if (error && !match) return <ErrorState message={error} onRetry={reload} />
+  if (!match) return null
 
   return (
     <>
