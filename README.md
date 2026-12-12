@@ -22,6 +22,9 @@ table and player stats.
 - **Ask the scorecard**: a stats sidebar on the Stats page. A question is turned
   into one of a fixed set of stat queries and answered from the stored balls —
   the model only picks *which* table to read, never the numbers.
+- **Exports**: download match scorecards, tournament standings, player profiles,
+  and leaderboards as CSV, or use **Save PDF** and choose “Save as PDF” in the
+  browser print dialog.
 
 Scorecards, results, tables and stats are all calculated from the stored balls
 (`backend/lib/scoring.js`), so undo is always safe.

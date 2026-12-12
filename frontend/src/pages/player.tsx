@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
-import { Pencil, Trash2 } from 'lucide-react'
+import { Download, Pencil, Printer, Trash2 } from 'lucide-react'
 import { ErrorState, LoadingBlock } from '@/components/common'
 import { Field, NativeSelect, useAction } from '@/components/form'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { useApi } from '@/hooks/use-api'
 import { api } from '@/lib/api'
+import { downloadCsv, playerStatsExportRows } from '@/lib/exports'
 import { PLAYER_ROLES, type PlayerRole } from '@/lib/types'
 import { PlayerView } from '@/views/player-view'
 
@@ -50,12 +51,14 @@ export function PlayerPage() {
 
   return (
     <>
-      <div className="mb-4 flex justify-end">
+      <div className="mb-4 flex flex-wrap justify-end gap-2">
+        <Button variant="outline" onClick={() => window.print()}><Printer /> Save PDF</Button>
+        <Button variant="outline" onClick={() => downloadCsv(`player-stats-${data.player.id}.csv`, playerStatsExportRows(data))}><Download /> CSV</Button>
         <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil /> Edit player</Button>
       </div>
       <PlayerView profile={data} />
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto overscroll-contain sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Edit player profile</DialogTitle>
             <DialogDescription>Update the player's profile, availability, and team.</DialogDescription>

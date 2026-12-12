@@ -1,11 +1,12 @@
 import { Link, useNavigate, useParams } from 'react-router'
-import { Ban, Play, Radio, Share2, Trash2 } from 'lucide-react'
+import { Ban, Download, Play, Printer, Radio, Share2, Trash2 } from 'lucide-react'
 import { ErrorState, LoadingBlock } from '@/components/common'
 import { useAction } from '@/components/form'
 import { ShareDialog } from '@/components/share-dialog'
 import { Button } from '@/components/ui/button'
 import { useApi } from '@/hooks/use-api'
 import { api } from '@/lib/api'
+import { downloadCsv, scorecardExportRows } from '@/lib/exports'
 import { MatchBody, MatchHero } from '@/views/match-view'
 import type { MatchDetail } from '@/lib/types'
 import type { StoredBall } from '@/lib/scoring'
@@ -30,6 +31,8 @@ export function MatchPage() {
         match={match}
         actions={(
           <>
+            <Button size="sm" variant="outline" onClick={() => window.print()}><Printer /> Save PDF</Button>
+            <Button size="sm" variant="outline" onClick={() => downloadCsv(`scorecard-${match.id}.csv`, scorecardExportRows(match))}><Download /> CSV</Button>
             {match.status === 'upcoming' && (
               <Button size="sm" asChild><Link to={`/matches/${match.id}/start`}><Play /> Start match</Link></Button>
             )}

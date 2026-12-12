@@ -109,3 +109,38 @@
     radial-gradient(90% 90% at 20% 10%, oklch(0.5 0.16 145 / 0.9) 0%, transparent 60%),
     linear-gradient(160deg, oklch(0.3 0.09 160) 0%, oklch(0.22 0.07 210) 100%);
 }
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: white !important;
+    color: black !important;
+  }
+
+  [data-slot="sidebar"],
+  [data-slot="sidebar-trigger"],
+  header,
+  nav,
+  button,
+  .print-hidden {
+    display: none !important;
+  }
+
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  * {
+    box-shadow: none !important;
+    print-color-adjust: exact;
+  }
+}

@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { CalendarDays, MapPin, Shield, Trophy } from 'lucide-react'
+import { CalendarDays, Download, MapPin, Printer, Shield, Trophy } from 'lucide-react'
 import { EmptyState, TeamBadge } from '@/components/common'
 import { Leaderboards } from '@/components/leaderboards'
 import { MatchGrid } from '@/components/match-card'
 import { PointsTable } from '@/components/points-table'
+import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatDate } from '@/lib/format'
 import { useLinks } from '@/lib/links'
+import { downloadCsv, standingsExportRows } from '@/lib/exports'
 import type { TournamentDetail } from '@/lib/types'
 
 export function TournamentHero({ tournament, actions }: { tournament: TournamentDetail; actions?: ReactNode }) {
@@ -112,6 +114,10 @@ export function TournamentTabs({ tournament, emptyMatchesAction, emptyTeamsActio
       </TabsList>
       <TabsContent value="matches"><MatchesTab tournament={tournament} emptyAction={emptyMatchesAction} /></TabsContent>
       <TabsContent value="table">
+        <div className="mb-3 flex justify-end gap-2">
+          <Button size="sm" variant="outline" onClick={() => window.print()}><Printer /> Save PDF</Button>
+          <Button size="sm" variant="outline" onClick={() => downloadCsv(`standings-${tournament.id}.csv`, standingsExportRows(tournament.name, tournament.standings))}><Download /> CSV</Button>
+        </div>
         {tournament.standings.length
           ? <PointsTable rows={tournament.standings} />
           : <EmptyState icon={<Trophy />} title="Points table is empty" description="Add teams to see the table." />}
