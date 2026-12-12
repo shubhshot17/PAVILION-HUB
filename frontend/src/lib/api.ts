@@ -74,6 +74,7 @@ export const api = {
   updateTeam: (id: string, data: Partial<Team>) => patch<Team>(`/teams/${id}`, data),
   deleteTeam: (id: string) => del(`/teams/${id}`),
 
+  players: () => get<Player[]>('/players'),
   player: (id: string, tournamentId?: string) =>
     get<PlayerProfile>(`/players/${id}${tournamentId ? `?tournamentId=${tournamentId}` : ''}`),
   createPlayer: (data: Partial<Player>) => post<Player>('/players', data),

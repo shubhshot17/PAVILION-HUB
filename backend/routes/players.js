@@ -9,12 +9,27 @@ export const PLAYER_ROLES = ['batter', 'bowler', 'all-rounder', 'wicket-keeper']
 const router = Router()
 
 function playerFields(data, partial) {
+  let photoUrl
+  if (data.photoUrl === '' || data.photoUrl === null) {
+    photoUrl = null
+  } else if (data.photoUrl !== undefined) {
+    photoUrl = text(data, 'photoUrl', { max: 500 })
+    if (photoUrl) {
+      try {
+        const url = new URL(photoUrl)
+        if (!['http:', 'https:'].includes(url.protocol)) throw new Error()
+      } catch {
+        throw new HttpError(400, 'photoUrl must be a valid HTTP or HTTPS URL')
+      }
+    }
+  }
   return defined({
     name: text(data, 'name', { required: !partial, max: 60 }),
     role: oneOf(data, 'role', PLAYER_ROLES) ?? (partial ? undefined : 'batter'),
     jerseyNumber: integer(data, 'jerseyNumber', 0, 999),
     battingStyle: text(data, 'battingStyle'),
     bowlingStyle: text(data, 'bowlingStyle'),
+    photoUrl,
   })
 }
 

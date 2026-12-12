@@ -13,6 +13,7 @@ import { MatchPage } from '@/pages/match'
 import { MatchesPage } from '@/pages/matches'
 import { NewMatchPage } from '@/pages/new-match'
 import { PlayerPage } from '@/pages/player'
+import { PlayersPage } from '@/pages/players'
 import { PublicMatchPage, PublicPlayerPage, PublicTeamPage, PublicTournamentPage } from '@/pages/public/public-pages'
 import { ScorePage } from '@/pages/score'
 import { StartMatchPage } from '@/pages/start-match'
@@ -43,6 +44,7 @@ export default function App() {
             <Route path="matches/:id/score" element={<ScorePage />} />
             <Route path="teams" element={<TeamsPage />} />
             <Route path="teams/:id" element={<TeamPage />} />
+            <Route path="players" element={<PlayersPage />} />
             <Route path="players/:id" element={<PlayerPage />} />
             <Route path="stats" element={<StatsPage />} />
             <Route path="login" element={<LoginPage />} />

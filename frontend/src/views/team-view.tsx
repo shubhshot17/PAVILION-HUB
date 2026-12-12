@@ -36,7 +36,7 @@ export function TeamView({ team, actions, playerActions, emptySquadAction }: {
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {team.players.map((player) => (
               <div key={player.id} className="flex items-center gap-3 rounded-xl border bg-card p-3">
-                <PlayerAvatar name={player.name} color={team.color} size="sm" />
+                <PlayerAvatar name={player.name} color={team.color} photoUrl={player.photoUrl} size="sm" />
                 <Link to={links.player(player.id)} className="min-w-0 flex-1 hover:text-primary">
                   <div className="truncate font-semibold">{player.name}</div>
                   <div className="text-xs text-muted-foreground">{ROLE_LABEL[player.role]}</div>

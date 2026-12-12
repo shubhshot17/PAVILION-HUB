@@ -112,6 +112,33 @@ test('tournament → match → ball-by-ball scoring → result, table, stats and
   assert.equal((await call('GET', '/tournaments/code/nope')).status, 404)
 })
 
+test('player directory stores and clears photo URLs', async () => {
+  const team = await ok('POST', '/teams', { name: 'Profile team' })
+  const player = await ok('POST', '/players', {
+    teamId: team.id,
+    name: 'Photo Player',
+    role: 'wicket-keeper',
+    jerseyNumber: 7,
+    battingStyle: 'Left-hand bat',
+    bowlingStyle: 'Right-arm off-break',
+    photoUrl: 'https://example.com/player.jpg',
+  })
+  assert.equal(player.photoUrl, 'https://example.com/player.jpg')
+  assert.equal(player.jerseyNumber, 7)
+
+  const players = await ok('GET', '/players')
+  assert.ok(players.some((item) => item.id === player.id && item.photoUrl === 'https://example.com/player.jpg'))
+
+  const updated = await ok('PATCH', `/players/${player.id}`, { photoUrl: '' })
+  assert.equal(updated.photoUrl, undefined)
+
+  assert.equal((await call('POST', '/players', {
+    teamId: team.id,
+    name: 'Bad Photo',
+    photoUrl: 'ftp://example.com/player.jpg',
+  })).status, 400)
+})
+
 test('instant match start lets players be added during setup and play', async () => {
   const home = await ok('POST', '/teams', { name: 'Quick home' })
   const away = await ok('POST', '/teams', { name: 'Quick away' })

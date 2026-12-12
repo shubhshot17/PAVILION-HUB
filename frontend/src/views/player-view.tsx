@@ -11,7 +11,7 @@ export function PlayerView({ profile }: { profile: PlayerProfile }) {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-4 rounded-3xl border bg-card p-6 shadow-sm">
-        <PlayerAvatar name={player.name} color={team.color} size="lg" />
+        <PlayerAvatar name={player.name} color={team.color} photoUrl={player.photoUrl} size="lg" />
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-extrabold tracking-tight">{player.name}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

@@ -19,6 +19,7 @@ export const playerApi = (player) => player && {
   ...(player.jerseyNumber !== undefined ? { jerseyNumber: player.jerseyNumber } : {}),
   ...(player.battingStyle ? { battingStyle: player.battingStyle } : {}),
   ...(player.bowlingStyle ? { bowlingStyle: player.bowlingStyle } : {}),
+  ...(player.photoUrl ? { photoUrl: player.photoUrl } : {}),
 }
 
 export function tournamentApi(tournament) {

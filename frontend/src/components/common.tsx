@@ -24,13 +24,14 @@ export function TeamBadge({ team, size = 'md', className }: { team: Pick<Team, '
   )
 }
 
-export function PlayerAvatar({ name, color, size = 'md' }: { name: string; color?: string; size?: keyof typeof badgeSizes }) {
+export function PlayerAvatar({ name, color, photoUrl, size = 'md' }: { name: string; color?: string; photoUrl?: string; size?: keyof typeof badgeSizes }) {
   return (
-    <span
-      className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-bold', badgeSizes[size])}
-      style={{ background: `color-mix(in oklch, ${color ?? '#F2711C'} 16%, white)`, color: color ?? '#F2711C' }}
-    >
+    <span className={cn('relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-bold', badgeSizes[size])}
+      style={{ background: `color-mix(in oklch, ${color ?? '#F2711C'} 16%, white)`, color: color ?? '#F2711C' }}>
       {initials(name)}
+      {photoUrl
+        ? <img src={photoUrl} alt={name} className="absolute inset-0 size-full object-cover" onError={(event) => { event.currentTarget.style.display = 'none' }} />
+        : null}
     </span>
   )
 }

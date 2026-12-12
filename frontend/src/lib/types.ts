@@ -35,6 +35,7 @@ export interface Player {
   jerseyNumber?: number
   battingStyle?: string
   bowlingStyle?: string
+  photoUrl?: string
 }
 
 export interface InningsScore {

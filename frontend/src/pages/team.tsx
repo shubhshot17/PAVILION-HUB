@@ -29,6 +29,7 @@ function AddPlayersDialog({ team, onAdded }: { team: TeamDetail; onAdded: () => 
       jerseyNumber: jersey ? Number(jersey) : undefined,
       battingStyle: String(form.get('battingStyle') || '') || undefined,
       bowlingStyle: String(form.get('bowlingStyle') || '') || undefined,
+      photoUrl: String(form.get('photoUrl') ?? '').trim() || undefined,
     }))
     if (player) {
       setAdded((names) => [player.name, ...names])
@@ -59,6 +60,7 @@ function AddPlayersDialog({ team, onAdded }: { team: TeamDetail; onAdded: () => 
               </NativeSelect>
             </Field>
             <Field label="Jersey no." htmlFor="p-jersey"><Input id="p-jersey" name="jerseyNumber" type="number" min={0} max={999} /></Field>
+            <Field label="Photo URL" htmlFor="p-photo"><Input id="p-photo" name="photoUrl" type="url" maxLength={500} placeholder="https://example.com/player.jpg" /></Field>
             <Field label="Batting" htmlFor="p-bat">
               <NativeSelect id="p-bat" name="battingStyle" defaultValue="Right-hand bat">
                 <option>Right-hand bat</option><option>Left-hand bat</option>
