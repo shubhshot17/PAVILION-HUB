@@ -6,6 +6,7 @@ import express from 'express'
 import { config } from './config.js'
 import { db } from './db/mongo.js'
 import { notFound, errorHandler } from './middleware/errorHandler.js'
+import aiRouter from './routes/ai.js'
 import authRouter from './routes/auth.js'
 import matchesRouter from './routes/matches.js'
 import overviewRouter from './routes/overview.js'
@@ -28,6 +29,7 @@ app.get('/api/health', async (_req, res) => {
 })
 
 app.use('/api/auth', authRouter)
+app.use('/api/ai', aiRouter)
 app.use('/api', overviewRouter)
 app.use('/api/tournaments', tournamentsRouter)
 app.use('/api/teams', teamsRouter)

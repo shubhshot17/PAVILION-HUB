@@ -237,3 +237,48 @@ export interface BallInput {
   extra?: ExtraType | null
   wicket?: { type: WicketType; playerOutId: string; fielderId?: string } | null
 }
+
+/* "Ask the scorecard" — the server picks a metric from a fixed list and reads
+   the figures from stored balls. No numbers come from the model. */
+export type StatMetric = 'runs' | 'wickets' | 'sixes' | 'fours' | 'strikeRate' | 'economy' | 'average' | 'catches' | 'matches'
+
+export interface StatQuerySpec {
+  metric: StatMetric
+  direction: 'top' | 'bottom'
+  role: PlayerRole | null
+  teamId: string | null
+  limit: number
+}
+
+export interface StatQueryRow {
+  rank: number
+  playerId: string
+  name: string
+  teamShortName: string
+  teamColor: string
+  value: number
+  detail: string
+}
+
+export interface StatQueryAnswer {
+  question: string | null
+  answer: string
+  title: string
+  unit: string
+  spec: StatQuerySpec
+  rows: StatQueryRow[]
+  /** 'model' when an LLM chose the spec, 'local' for keyword matching, 'spec' for a direct query. */
+  source: 'model' | 'local' | 'spec'
+  model: string | null
+  note?: string
+  aiEnabled: boolean
+}
+
+export interface StatQueryCatalog {
+  metrics: StatMetric[]
+  roles: PlayerRole[]
+  directions: ('top' | 'bottom')[]
+  teams: { id: string; name: string; shortName: string; color: string }[]
+  aiEnabled: boolean
+  model: string | null
+}

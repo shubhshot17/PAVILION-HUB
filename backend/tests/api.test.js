@@ -151,3 +151,38 @@ test('instant match start lets players be added during setup and play', async ()
   assert.ok(state.playingXI[home.id].includes(substitute.id))
   assert.equal(state.live.needsBatter, false)
 })
+
+test('ask the scorecard: a direct spec answers from the same stats as /stats', async () => {
+  const teams = await ok('GET', '/teams')
+  assert.ok(teams.length > 0, 'the scored match from the test above gives us data')
+
+  const catalog = await ok('GET', '/ai/catalog')
+  assert.deepEqual(catalog.metrics.length > 0, true)
+  assert.equal(typeof catalog.aiEnabled, 'boolean')
+
+  const answer = await ok('POST', '/ai/stats-query', {
+    spec: { metric: 'runs', direction: 'top', role: null, teamId: null, limit: 3 },
+  })
+  assert.equal(answer.source, 'spec')
+  assert.ok(answer.rows.length > 0)
+  // The top scorer is the same person the leaderboard reports.
+  const leaders = await ok('GET', '/stats')
+  assert.equal(answer.rows[0].playerId, leaders.mostRuns[0].playerId)
+  assert.equal(answer.rows[0].value, leaders.mostRuns[0].value)
+})
+
+test('ask the scorecard: free text falls back to keyword matching and never fabricates', async () => {
+  const answer = await ok('POST', '/ai/stats-query', { question: 'who has the most sixes?' })
+  assert.equal(answer.spec.metric, 'sixes')
+  // Without AI_API_KEY this is the local path, and it says so.
+  assert.equal(answer.aiEnabled, false)
+  assert.equal(answer.source, 'local')
+  assert.ok(answer.note)
+  const leaders = await ok('GET', '/stats')
+  assert.equal(answer.rows[0].playerId, leaders.mostSixes[0].playerId)
+})
+
+test('ask the scorecard: bad input is rejected', async () => {
+  assert.equal((await call('POST', '/ai/stats-query', {})).status, 400)
+  assert.equal((await call('POST', '/ai/stats-query', { spec: 'nope' })).status, 400)
+})

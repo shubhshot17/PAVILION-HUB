@@ -30,6 +30,17 @@ const sessionSecret = process.env.SESSION_SECRET || (process.env.NODE_ENV === 'p
 // so production is a single service on one address.
 const frontendDist = fileURLToPath(new URL('../frontend/dist/', import.meta.url))
 
+// "Ask the scorecard" — an LLM that may only choose from filters and leaderboards
+// we compute ourselves. With no AI_API_KEY the route answers deterministically
+// from the same code path, so the feature degrades instead of breaking.
+const ai = {
+  apiKey: process.env.AI_API_KEY || null,
+  baseUrl: (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
+  model: process.env.AI_MODEL || 'gpt-4o-mini',
+  timeoutMs: Number(process.env.AI_TIMEOUT_MS || 12000),
+}
+ai.enabled = Boolean(ai.apiKey)
+
 export const config = {
   port,
   frontendOrigin,
@@ -38,4 +49,5 @@ export const config = {
   sessionSecret,
   isProduction: process.env.NODE_ENV === 'production',
   frontendDist,
+  ai,
 }

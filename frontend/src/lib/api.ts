@@ -1,6 +1,6 @@
 import type {
   BallInput, Dashboard, Leaders, MatchDetail, MatchSummary, Player, PlayerProfile,
-  Team, TeamDetail, Tournament, TournamentDetail, User,
+  StatQueryAnswer, StatQueryCatalog, StatQuerySpec, Team, TeamDetail, Tournament, TournamentDetail, User,
 } from './types'
 import type { StoredBall } from './scoring'
 
@@ -98,4 +98,8 @@ export const api = {
     post<MatchDetail>(`/matches/${id}/next-innings`, data),
   endInnings: (id: string) => post<MatchDetail>(`/matches/${id}/end-innings`),
   abandonMatch: (id: string) => post<MatchDetail>(`/matches/${id}/abandon`),
+
+  /** "Ask the scorecard": free text (or a direct spec) answered from stored stats. */
+  statQueryCatalog: () => get<StatQueryCatalog>('/ai/catalog'),
+  statQuery: (data: { question?: string; spec?: StatQuerySpec }) => post<StatQueryAnswer>('/ai/stats-query', data),
 }

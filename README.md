@@ -19,6 +19,9 @@ table and player stats.
 - **Scorecards** with batting, bowling, extras, fall of wickets and over-by-over history.
 - **Player profiles** with career batting and bowling stats.
 - **Share link** (`/t/<code>`): a read-only public page with live scores, table, stats and squads.
+- **Ask the scorecard**: a stats sidebar on the Stats page. A question is turned
+  into one of a fixed set of stat queries and answered from the stored balls —
+  the model only picks *which* table to read, never the numbers.
 
 Scorecards, results, tables and stats are all calculated from the stored balls
 (`backend/lib/scoring.js`), so undo is always safe.
@@ -47,6 +50,9 @@ use are kept). `npm test` runs the backend and frontend tests.
 | `MONGODB_DB` | Database name (default `pavilion_hub`); use one just for this app |
 | `PORT` | API port (default 3000; hosts usually set this for you) |
 | `FRONTEND_ORIGIN` | Allowed origin for the Vite dev server (default `http://localhost:5173`) |
+| `AI_API_KEY` | Optional. Enables free-text questions in *Ask the scorecard* (omitted → keyword matching) |
+| `AI_BASE_URL` | Optional. Any OpenAI-compatible endpoint (default `https://api.openai.com/v1`) |
+| `AI_MODEL` | Optional. Model name for question parsing (default `gpt-4o-mini`) |
 
 ## Deploy (one service)
 

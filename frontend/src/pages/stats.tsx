@@ -1,5 +1,6 @@
 import { ErrorState, LoadingBlock, PageHeader } from '@/components/common'
 import { Leaderboards } from '@/components/leaderboards'
+import { StatsChat } from '@/components/stats-chat'
 import { useApi } from '@/hooks/use-api'
 import { api } from '@/lib/api'
 
@@ -8,7 +9,12 @@ export function StatsPage() {
   return (
     <>
       <PageHeader title="Stats" description="Top performers across every match. Open a tournament for its own leaderboard." />
-      {loading && !data ? <LoadingBlock /> : error || !data ? <ErrorState message={error ?? 'No data'} onRetry={reload} /> : <Leaderboards leaders={data} />}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0">
+          {loading && !data ? <LoadingBlock /> : error || !data ? <ErrorState message={error ?? 'No data'} onRetry={reload} /> : <Leaderboards leaders={data} />}
+        </div>
+        <StatsChat />
+      </div>
     </>
   )
 }
