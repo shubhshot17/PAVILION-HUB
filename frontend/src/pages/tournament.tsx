@@ -4,6 +4,7 @@ import { CalendarPlus, MoreHorizontal, Plus, Share2, Trash2, UserPlus } from 'lu
 import { ErrorState, LoadingBlock, TeamBadge } from '@/components/common'
 import { useAction } from '@/components/form'
 import { ShareDialog } from '@/components/share-dialog'
+import { TournamentPlayerRegistration } from '@/components/tournament-player-registration'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -77,6 +78,7 @@ export function TournamentPage() {
               trigger={<Button className="bg-white text-primary shadow-md hover:bg-white/90"><Share2 /> Share link</Button>}
             />
             <AddTeamsDialog tournament={data} onChange={setData} onHero />
+            <TournamentPlayerRegistration tournament={data} />
             <Button asChild variant="secondary" className="bg-white/95 text-foreground hover:bg-white">
               <Link to={scheduleLink}><CalendarPlus /> Schedule match</Link>
             </Button>

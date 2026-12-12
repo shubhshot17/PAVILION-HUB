@@ -42,6 +42,19 @@ Open http://localhost:5173.
 `npm run seed -- --clear` removes the mock data again (teams your own matches
 use are kept). `npm test` runs the backend and frontend tests.
 
+### Player profiles
+
+The **Players** section contains all squad members, searchable by name, team,
+playing style, nationality, and availability. Profiles include career stats,
+date of birth, handedness, availability/injury notes, and team-transfer history.
+Use **Register players** on a tournament page to select each participating
+team's tournament squad without changing its full roster.
+
+Player photos can be uploaded as JPEG, PNG, or WebP files up to 5 MB. Files are
+stored under `backend/uploads/players/`; back up this folder along with the
+database. Local-disk uploads are suitable for development and single-server
+hosting; use persistent storage before deploying to an ephemeral host.
+
 ### Environment (`backend/.env`)
 
 | Variable | Purpose |
@@ -68,6 +81,9 @@ host's IP under *Network Access*.
 
 > There is no login yet: the public share pages are read-only, but the API
 > itself is open. Add authentication before running a real tournament.
+> Player dates and availability/injury details are returned by the player API;
+> avoid entering sensitive personal or medical details until access controls
+> are in place.
 
 ## Android
 

@@ -109,6 +109,7 @@ router.delete('/:id', async (req, res) => {
     .map((match) => match._id)
   await db().balls.deleteMany({ matchId: { $in: matchIds } })
   await db().matches.deleteMany({ tournamentId: req.params.id })
+  await db().playerRegistrations.deleteMany({ tournamentId: req.params.id })
   await db().tournaments.deleteOne({ _id: req.params.id })
   res.status(204).end()
 })
@@ -128,6 +129,7 @@ router.delete('/:id/teams/:teamId', async (req, res) => {
     throw new HttpError(409, 'This team has matches in the tournament')
   }
   await db().tournaments.updateOne({ _id: req.params.id }, { $pull: { teamIds: teamId } })
+  await db().playerRegistrations.deleteOne({ tournamentId: req.params.id, teamId })
   res.json(await tournamentDetail(await db().tournaments.findOne({ _id: req.params.id })))
 })
 

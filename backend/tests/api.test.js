@@ -139,6 +139,102 @@ test('player directory stores and clears photo URLs', async () => {
   })).status, 400)
 })
 
+test('player profile details, availability and transfer history are retained', async () => {
+  const firstTeam = await ok('POST', '/teams', { name: 'First club' })
+  const secondTeam = await ok('POST', '/teams', { name: 'Second club' })
+  const player = await ok('POST', '/players', {
+    teamId: firstTeam.id,
+    name: 'Profile Details',
+    dateOfBirth: '2000-02-03',
+    battingHand: 'left',
+    bowlingHand: 'right',
+    nationality: 'Indian',
+  })
+  assert.equal(player.dateOfBirth, '2000-02-03')
+  assert.equal(player.battingHand, 'left')
+  assert.equal(player.availability, 'available')
+
+  const updated = await ok('PATCH', `/players/${player.id}`, {
+    teamId: secondTeam.id,
+    availability: 'injured',
+    injuryNote: 'Hamstring strain',
+    expectedReturnDate: '2026-12-30',
+  })
+  assert.equal(updated.teamId, secondTeam.id)
+  assert.equal(updated.availability, 'injured')
+  assert.equal(updated.injuryNote, 'Hamstring strain')
+  assert.equal(updated.transferHistory.length, 1)
+  assert.equal(updated.transferHistory[0].fromTeamName, firstTeam.name)
+  assert.equal(updated.transferHistory[0].toTeamName, secondTeam.name)
+  assert.equal((await ok('GET', `/players/${player.id}`)).player.nationality, 'Indian')
+
+  assert.equal((await call('POST', '/players', {
+    teamId: firstTeam.id,
+    name: 'Future Birthday',
+    dateOfBirth: '2999-01-01',
+  })).status, 400)
+  assert.equal((await call('PATCH', `/players/${player.id}`, {
+    availability: 'available',
+    expectedReturnDate: '2026-12-30',
+  })).status, 400)
+})
+
+test('player photo upload accepts supported image bytes and can be removed', async () => {
+  const team = await ok('POST', '/teams', { name: 'Photo club' })
+  const player = await ok('POST', '/players', { teamId: team.id, name: 'Photo profile' })
+  const invalid = await fetch(`${base}/players/${player.id}/photo`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'image/png' },
+    body: Buffer.from('not an image'),
+  })
+  assert.equal(invalid.status, 400)
+
+  const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+  const uploaded = await fetch(`${base}/players/${player.id}/photo`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'image/png' },
+    body: png,
+  })
+  assert.equal(uploaded.status, 200)
+  const profile = await uploaded.json()
+  assert.match(profile.photoUrl, /^\/uploads\/players\/[0-9a-f-]+\.png$/)
+
+  const image = await fetch(new URL(profile.photoUrl, base))
+  assert.equal(image.status, 200)
+  assert.equal(image.headers.get('content-type'), 'image/png')
+
+  const removed = await ok('DELETE', `/players/${player.id}/photo`)
+  assert.equal(removed.photoUrl, undefined)
+  assert.equal((await fetch(new URL(profile.photoUrl, base))).status, 404)
+})
+
+test('tournament player registration is scoped to participating teams and transfers', async () => {
+  const firstTeam = await ok('POST', '/teams', { name: 'Registration team A' })
+  const secondTeam = await ok('POST', '/teams', { name: 'Registration team B' })
+  const playerA = await ok('POST', '/players', { teamId: firstTeam.id, name: 'Registered A' })
+  const playerB = await ok('POST', '/players', { teamId: secondTeam.id, name: 'Registered B' })
+  const tournament = await ok('POST', '/tournaments', {
+    name: 'Registration cup',
+    teamIds: [firstTeam.id, secondTeam.id],
+  })
+
+  const saved = await ok('PUT', `/players/registrations/${tournament.id}/${firstTeam.id}`, { playerIds: [playerA.id] })
+  assert.deepEqual(saved.playerIds, [playerA.id])
+  assert.equal((await ok('GET', `/players/registrations/${tournament.id}`)).length, 1)
+
+  assert.equal((await call('PUT', `/players/registrations/${tournament.id}/${firstTeam.id}`, {
+    playerIds: [playerB.id],
+  })).status, 400)
+  const outsideTeam = await ok('POST', '/teams', { name: 'Outside registration team' })
+  assert.equal((await call('PUT', `/players/registrations/${tournament.id}/${outsideTeam.id}`, {
+    playerIds: [],
+  })).status, 400)
+
+  await ok('PATCH', `/players/${playerA.id}`, { teamId: secondTeam.id })
+  const registrations = await ok('GET', `/players/registrations/${tournament.id}`)
+  assert.equal(registrations[0].playerIds.length, 0)
+})
+
 test('instant match start lets players be added during setup and play', async () => {
   const home = await ok('POST', '/teams', { name: 'Quick home' })
   const away = await ok('POST', '/teams', { name: 'Quick away' })

@@ -71,6 +71,8 @@ web_modules/
 .env.*
 !.env.example
 backend/data/
+backend/uploads/players/*
+!backend/uploads/players/.gitkeep
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal

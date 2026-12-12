@@ -1,6 +1,6 @@
 import type {
   BallInput, Dashboard, Leaders, MatchDetail, MatchSummary, Player, PlayerProfile,
-  StatQueryAnswer, StatQueryCatalog, StatQuerySpec, Team, TeamDetail, Tournament, TournamentDetail, User,
+  PlayerRegistration, StatQueryAnswer, StatQueryCatalog, StatQuerySpec, Team, TeamDetail, Tournament, TournamentDetail, User,
 } from './types'
 import type { StoredBall } from './scoring'
 
@@ -15,6 +15,8 @@ const API_BASE = configuredApiUrl?.replace(/\/api$/i, '') ?? ''
 /** Address used in share links; set VITE_PUBLIC_URL once the app is deployed. */
 export const PUBLIC_URL = ((import.meta.env.VITE_PUBLIC_URL as string | undefined) ?? window.location.origin)
   .replace(/\/+$/, '')
+
+export const assetUrl = (url: string) => url.startsWith('/uploads/') ? `${API_BASE}${url}` : url
 
 export class ApiError extends Error {
   status: number
@@ -75,11 +77,31 @@ export const api = {
   deleteTeam: (id: string) => del(`/teams/${id}`),
 
   players: () => get<Player[]>('/players'),
+  uploadPlayerPhoto: async (id: string, file: File) => {
+    let response: Response
+    try {
+      response = await fetch(`${API_BASE}/api/players/${id}/photo`, {
+        method: 'POST',
+        headers: { 'Content-Type': file.type },
+        body: file,
+        credentials: 'include',
+      })
+    } catch {
+      throw new ApiError(0, 'Cannot reach the server. Is the backend running?')
+    }
+    const data = await response.json().catch(() => null)
+    if (!response.ok) throw new ApiError(response.status, data?.error?.message ?? `Request failed (${response.status})`)
+    return data as Player
+  },
+  deletePlayerPhoto: (id: string) => del<Player>(`/players/${id}/photo`),
   player: (id: string, tournamentId?: string) =>
     get<PlayerProfile>(`/players/${id}${tournamentId ? `?tournamentId=${tournamentId}` : ''}`),
   createPlayer: (data: Partial<Player>) => post<Player>('/players', data),
   updatePlayer: (id: string, data: Partial<Player>) => patch<Player>(`/players/${id}`, data),
   deletePlayer: (id: string) => del(`/players/${id}`),
+  playerRegistrations: (tournamentId: string) => get<PlayerRegistration[]>(`/players/registrations/${tournamentId}`),
+  savePlayerRegistration: (tournamentId: string, teamId: string, playerIds: string[]) =>
+    request<PlayerRegistration>('PUT', `/players/registrations/${tournamentId}/${teamId}`, { playerIds }),
 
   matches: (query: { status?: string; tournamentId?: string } = {}) => {
     const params = new URLSearchParams(Object.entries(query).filter(([, v]) => v) as [string, string][])

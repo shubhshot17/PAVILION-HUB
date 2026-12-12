@@ -23,7 +23,7 @@ function AddPlayerDialog({ open, onOpenChange, onAdded }: {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const jersey = String(form.get('jerseyNumber') ?? '')
-    const photoUrl = String(form.get('photoUrl') ?? '').trim()
+    const photo = form.get('photo')
     const created = await run(() => api.createPlayer({
       teamId: String(form.get('teamId')),
       name: String(form.get('name')).trim(),
@@ -31,9 +31,18 @@ function AddPlayerDialog({ open, onOpenChange, onAdded }: {
       jerseyNumber: jersey ? Number(jersey) : undefined,
       battingStyle: String(form.get('battingStyle') || '') || undefined,
       bowlingStyle: String(form.get('bowlingStyle') || '') || undefined,
-      photoUrl: photoUrl || undefined,
+      dateOfBirth: String(form.get('dateOfBirth') || '') || undefined,
+      battingHand: String(form.get('battingHand') || '') as 'right' | 'left' || undefined,
+      bowlingHand: String(form.get('bowlingHand') || '') as 'right' | 'left' | 'none' || undefined,
+      nationality: String(form.get('nationality') || '') || undefined,
+      availability: String(form.get('availability') || 'available') as 'available' | 'unavailable' | 'injured',
+      injuryNote: String(form.get('injuryNote') || '') || undefined,
+      expectedReturnDate: String(form.get('expectedReturnDate') || '') || undefined,
     }), 'Player created')
     if (created) {
+      if (photo instanceof File && photo.size > 0) {
+        await run(() => api.uploadPlayerPhoto(created.id, photo))
+      }
       onOpenChange(false)
       onAdded()
     }
@@ -56,8 +65,8 @@ function AddPlayerDialog({ open, onOpenChange, onAdded }: {
           <Field label="Player name" htmlFor="player-name">
             <Input id="player-name" name="name" required maxLength={60} placeholder="Rohan Sharma" />
           </Field>
-          <Field label="Photo URL" htmlFor="player-photo" hint="Public HTTP or HTTPS image link">
-            <Input id="player-photo" name="photoUrl" type="url" maxLength={500} placeholder="https://example.com/player.jpg" />
+          <Field label="Player photo" htmlFor="player-photo" hint="JPEG, PNG, or WebP; up to 5 MB">
+            <Input id="player-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Role" htmlFor="player-role">
@@ -80,6 +89,33 @@ function AddPlayerDialog({ open, onOpenChange, onAdded }: {
                 <option>Right-arm leg-break</option><option>Left-arm fast</option><option>Left-arm medium</option>
                 <option>Left-arm orthodox</option><option>Left-arm wrist-spin</option>
               </NativeSelect>
+            </Field>
+            <Field label="Date of birth" htmlFor="player-dob">
+              <Input id="player-dob" name="dateOfBirth" type="date" />
+            </Field>
+            <Field label="Nationality" htmlFor="player-nationality">
+              <Input id="player-nationality" name="nationality" maxLength={56} placeholder="Indian" />
+            </Field>
+            <Field label="Batting hand" htmlFor="player-batting-hand">
+              <NativeSelect id="player-batting-hand" name="battingHand" defaultValue="right">
+                <option value="right">Right-handed</option><option value="left">Left-handed</option>
+              </NativeSelect>
+            </Field>
+            <Field label="Bowling hand" htmlFor="player-bowling-hand">
+              <NativeSelect id="player-bowling-hand" name="bowlingHand" defaultValue="none">
+                <option value="none">Doesn't bowl</option><option value="right">Right-arm</option><option value="left">Left-arm</option>
+              </NativeSelect>
+            </Field>
+            <Field label="Availability" htmlFor="player-availability">
+              <NativeSelect id="player-availability" name="availability" defaultValue="available">
+                <option value="available">Available</option><option value="unavailable">Unavailable</option><option value="injured">Injured</option>
+              </NativeSelect>
+            </Field>
+            <Field label="Expected return" htmlFor="player-return">
+              <Input id="player-return" name="expectedReturnDate" type="date" />
+            </Field>
+            <Field label="Injury note" htmlFor="player-injury" className="col-span-2">
+              <Input id="player-injury" name="injuryNote" maxLength={280} placeholder="Optional injury details" />
             </Field>
           </div>
         </form>
@@ -105,7 +141,7 @@ export function PlayersPage() {
   const filtered = players?.filter((player) => {
     const team = teamById.get(player.teamId)
     return (!teamFilter || player.teamId === teamFilter)
-      && (!query || [player.name, player.role, player.battingStyle, player.bowlingStyle, team?.name]
+      && (!query || [player.name, player.role, player.battingStyle, player.bowlingStyle, player.nationality, player.availability, team?.name]
         .some((value) => value?.toLowerCase().includes(query)))
   }) ?? []
 

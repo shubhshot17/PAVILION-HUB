@@ -22,6 +22,7 @@ function AddPlayersDialog({ team, onAdded }: { team: TeamDetail; onAdded: () => 
     const formElement = event.currentTarget
     const form = new FormData(formElement)
     const jersey = String(form.get('jerseyNumber') ?? '')
+    const photo = form.get('photo')
     const player = await run(() => api.createPlayer({
       teamId: team.id,
       name: String(form.get('name')).trim(),
@@ -29,9 +30,14 @@ function AddPlayersDialog({ team, onAdded }: { team: TeamDetail; onAdded: () => 
       jerseyNumber: jersey ? Number(jersey) : undefined,
       battingStyle: String(form.get('battingStyle') || '') || undefined,
       bowlingStyle: String(form.get('bowlingStyle') || '') || undefined,
-      photoUrl: String(form.get('photoUrl') ?? '').trim() || undefined,
+      dateOfBirth: String(form.get('dateOfBirth') || '') || undefined,
+      battingHand: String(form.get('battingHand') || '') as 'right' | 'left' || undefined,
+      bowlingHand: String(form.get('bowlingHand') || '') as 'right' | 'left' | 'none' || undefined,
+      nationality: String(form.get('nationality') || '') || undefined,
+      availability: String(form.get('availability') || 'available') as 'available' | 'unavailable' | 'injured',
     }))
     if (player) {
+      if (photo instanceof File && photo.size > 0) await run(() => api.uploadPlayerPhoto(player.id, photo))
       setAdded((names) => [player.name, ...names])
       formElement.reset()
       nameRef.current?.focus()
@@ -59,8 +65,19 @@ function AddPlayersDialog({ team, onAdded }: { team: TeamDetail; onAdded: () => 
                 {PLAYER_ROLES.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
               </NativeSelect>
             </Field>
+            <Field label="Date of birth" htmlFor="p-dob"><Input id="p-dob" name="dateOfBirth" type="date" /></Field>
+            <Field label="Nationality" htmlFor="p-nationality"><Input id="p-nationality" name="nationality" maxLength={56} /></Field>
+            <Field label="Batting hand" htmlFor="p-batting-hand">
+              <NativeSelect id="p-batting-hand" name="battingHand" defaultValue="right"><option value="right">Right-handed</option><option value="left">Left-handed</option></NativeSelect>
+            </Field>
+            <Field label="Bowling hand" htmlFor="p-bowling-hand">
+              <NativeSelect id="p-bowling-hand" name="bowlingHand" defaultValue="none"><option value="none">Doesn't bowl</option><option value="right">Right-arm</option><option value="left">Left-arm</option></NativeSelect>
+            </Field>
+            <Field label="Availability" htmlFor="p-availability">
+              <NativeSelect id="p-availability" name="availability" defaultValue="available"><option value="available">Available</option><option value="unavailable">Unavailable</option><option value="injured">Injured</option></NativeSelect>
+            </Field>
             <Field label="Jersey no." htmlFor="p-jersey"><Input id="p-jersey" name="jerseyNumber" type="number" min={0} max={999} /></Field>
-            <Field label="Photo URL" htmlFor="p-photo"><Input id="p-photo" name="photoUrl" type="url" maxLength={500} placeholder="https://example.com/player.jpg" /></Field>
+            <Field label="Player photo" htmlFor="p-photo" hint="JPEG, PNG, or WebP; up to 5 MB"><Input id="p-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" /></Field>
             <Field label="Batting" htmlFor="p-bat">
               <NativeSelect id="p-bat" name="battingStyle" defaultValue="Right-hand bat">
                 <option>Right-hand bat</option><option>Left-hand bat</option>

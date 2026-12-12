@@ -20,6 +20,14 @@ export const playerApi = (player) => player && {
   ...(player.battingStyle ? { battingStyle: player.battingStyle } : {}),
   ...(player.bowlingStyle ? { bowlingStyle: player.bowlingStyle } : {}),
   ...(player.photoUrl ? { photoUrl: player.photoUrl } : {}),
+  ...(player.dateOfBirth ? { dateOfBirth: player.dateOfBirth } : {}),
+  ...(player.battingHand ? { battingHand: player.battingHand } : {}),
+  ...(player.bowlingHand ? { bowlingHand: player.bowlingHand } : {}),
+  ...(player.nationality ? { nationality: player.nationality } : {}),
+  availability: player.availability ?? 'available',
+  ...(player.injuryNote ? { injuryNote: player.injuryNote } : {}),
+  ...(player.expectedReturnDate ? { expectedReturnDate: player.expectedReturnDate } : {}),
+  transferHistory: player.transferHistory ?? [],
 }
 
 export function tournamentApi(tournament) {

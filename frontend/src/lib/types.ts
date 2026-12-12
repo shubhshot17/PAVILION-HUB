@@ -2,6 +2,7 @@
 
 export type MatchStatus = 'upcoming' | 'live' | 'completed' | 'abandoned'
 export type PlayerRole = 'batter' | 'bowler' | 'all-rounder' | 'wicket-keeper'
+export type PlayerAvailability = 'available' | 'unavailable' | 'injured'
 export type ExtraType = 'wide' | 'noball' | 'bye' | 'legbye'
 export type WicketType = 'bowled' | 'caught' | 'lbw' | 'runout' | 'stumped' | 'hitwicket' | 'retired'
 
@@ -36,6 +37,26 @@ export interface Player {
   battingStyle?: string
   bowlingStyle?: string
   photoUrl?: string
+  dateOfBirth?: string
+  battingHand?: 'right' | 'left'
+  bowlingHand?: 'right' | 'left' | 'none'
+  nationality?: string
+  availability: PlayerAvailability
+  injuryNote?: string
+  expectedReturnDate?: string
+  transferHistory: {
+    fromTeamId: string
+    fromTeamName: string
+    toTeamId: string
+    toTeamName: string
+    transferredAt: string
+  }[]
+}
+
+export interface PlayerRegistration {
+  teamId: string
+  playerIds: string[]
+  updatedAt: string
 }
 
 export interface InningsScore {

@@ -18,9 +18,28 @@ export function PlayerView({ profile }: { profile: PlayerProfile }) {
             <Link to={links.team(team.id)} className="font-semibold hover:underline" style={{ color: team.color }}>{team.name}</Link>
             <span>·</span>
             <span>{ROLE_LABEL[player.role]}</span>
+            <span>·</span>
+            <span className={player.availability === 'injured' ? 'font-semibold text-destructive' : player.availability === 'unavailable' ? 'font-semibold text-muted-foreground' : 'font-semibold text-success'}>
+              {player.availability === 'injured' ? 'Injured' : player.availability === 'unavailable' ? 'Unavailable' : 'Available'}
+            </span>
             {player.battingStyle && <><span>·</span><span>{player.battingStyle}</span></>}
             {player.bowlingStyle && <><span>·</span><span>{player.bowlingStyle}</span></>}
           </div>
+          {(player.dateOfBirth || player.nationality || player.battingHand || player.bowlingHand || player.jerseyNumber !== undefined) && (
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              {player.dateOfBirth && <span>Born {new Date(`${player.dateOfBirth}T00:00:00`).toLocaleDateString()}</span>}
+              {player.nationality && <span>{player.nationality}</span>}
+              {player.battingHand && <span>{player.battingHand === 'right' ? 'Right' : 'Left'}-hand bat</span>}
+              {player.bowlingHand && player.bowlingHand !== 'none' && <span>{player.bowlingHand === 'right' ? 'Right' : 'Left'}-arm bowler</span>}
+              {player.jerseyNumber !== undefined && <span>#{player.jerseyNumber}</span>}
+            </div>
+          )}
+          {player.availability === 'injured' && (player.injuryNote || player.expectedReturnDate) && (
+            <p className="mt-2 text-sm text-destructive">
+              {player.injuryNote}
+              {player.expectedReturnDate && ` · Expected return ${new Date(`${player.expectedReturnDate}T00:00:00`).toLocaleDateString()}`}
+            </p>
+          )}
         </div>
         <StatTile label="Matches" value={stats.matches} className="min-w-28 text-center" />
       </div>
@@ -36,6 +55,20 @@ export function PlayerView({ profile }: { profile: PlayerProfile }) {
           <StatTile label="50s / 100s" value={`${batting.fifties} / ${batting.hundreds}`} />
         </div>
       </section>
+
+      {player.transferHistory.length > 0 && (
+        <section>
+          <SectionTitle>Team history</SectionTitle>
+          <div className="divide-y overflow-hidden rounded-2xl border bg-card">
+            {[...player.transferHistory].reverse().map((transfer) => (
+              <div key={`${transfer.fromTeamId}-${transfer.toTeamId}-${transfer.transferredAt}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                <span><span className="font-semibold">{transfer.fromTeamName}</span> → <span className="font-semibold">{transfer.toTeamName}</span></span>
+                <span className="text-muted-foreground">{new Date(transfer.transferredAt).toLocaleDateString()}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section>
         <SectionTitle>Bowling</SectionTitle>

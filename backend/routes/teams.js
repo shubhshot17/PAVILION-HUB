@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { db, newId } from '../db/mongo.js'
 import { HttpError } from '../middleware/errorHandler.js'
 import { body, color, defined, notFound, text } from '../lib/validate.js'
+import { removePlayerPhoto } from '../lib/player-photos.js'
 import { playerApi, summarize, teamApi } from '../services/context.js'
 
 const router = Router()
@@ -60,7 +61,10 @@ router.delete('/:id', async (req, res) => {
   if (await db().matches.countDocuments({ $or: [{ teamAId: req.params.id }, { teamBId: req.params.id }] })) {
     throw new HttpError(409, 'This team has matches; delete those matches first')
   }
+  const players = await db().players.find({ teamId: req.params.id }).toArray()
   await db().players.deleteMany({ teamId: req.params.id })
+  await Promise.all(players.map((player) => removePlayerPhoto(player.photoUrl)))
+  await db().playerRegistrations.deleteMany({ teamId: req.params.id })
   await db().tournaments.updateMany({}, { $pull: { teamIds: req.params.id } })
   await db().teams.deleteOne({ _id: req.params.id })
   res.status(204).end()
