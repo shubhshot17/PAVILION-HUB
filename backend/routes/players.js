@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import express from 'express'
 import { db, newId } from '../db/mongo.js'
+import { buildPlayerAchievements } from '../lib/achievements.js'
 import { HttpError } from '../middleware/errorHandler.js'
 import { aggregateStats, emptyStats } from '../lib/stats.js'
 import { body, defined, integer, isoDate, notFound, oneOf, text } from '../lib/validate.js'
@@ -152,6 +153,7 @@ router.get('/:id', async (req, res) => {
     player: playerApi(player),
     team: teamApi(team),
     stats,
+    achievements: buildPlayerAchievements(played, player._id),
     recent,
   })
 })

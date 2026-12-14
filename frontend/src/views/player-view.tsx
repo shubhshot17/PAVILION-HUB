@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { Trophy } from 'lucide-react'
 import { PlayerAvatar, SectionTitle, StatTile } from '@/components/common'
 import { formatDate, ROLE_LABEL } from '@/lib/format'
 import { useLinks } from '@/lib/links'
@@ -6,7 +7,7 @@ import type { PlayerProfile } from '@/lib/types'
 
 export function PlayerView({ profile }: { profile: PlayerProfile }) {
   const links = useLinks()
-  const { player, team, stats, recent } = profile
+  const { player, team, stats, recent, achievements } = profile
   const { batting, bowling } = stats
   return (
     <div className="space-y-8">
@@ -53,6 +54,47 @@ export function PlayerView({ profile }: { profile: PlayerProfile }) {
           <StatTile label="Strike rate" value={batting.strikeRate} />
           <StatTile label="4s / 6s" value={`${batting.fours} / ${batting.sixes}`} />
           <StatTile label="50s / 100s" value={`${batting.fifties} / ${batting.hundreds}`} />
+        </div>
+      </section>
+
+      <section>
+        <SectionTitle>Achievements & milestones</SectionTitle>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {achievements.map((achievement) => (
+            <article key={achievement.id} className="rounded-2xl border bg-card p-4">
+              <div className="flex items-start gap-3">
+                <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${achievement.unlocked ? 'bg-amber-500/10 text-amber-600' : 'bg-muted text-muted-foreground'}`}>
+                  <Trophy className="size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-bold">{achievement.title}</h3>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{achievement.description}</p>
+                </div>
+              </div>
+              {achievement.unlocked ? (
+                <p className="mt-3 text-xs font-medium text-amber-700">
+                  Earned {achievement.date ? formatDate(achievement.date, false) : ''}
+                  {achievement.matchId && <> · <Link to={links.match(achievement.matchId)} className="underline underline-offset-2">View match</Link></>}
+                </p>
+              ) : (
+                <div className="mt-3">
+                  <div
+                    className="h-1.5 overflow-hidden rounded-full bg-muted"
+                    role="progressbar"
+                    aria-label={`${achievement.title} progress`}
+                    aria-valuemin={0}
+                    aria-valuemax={achievement.target}
+                    aria-valuenow={achievement.progress}
+                  >
+                    <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${(achievement.progress / achievement.target) * 100}%` }} />
+                  </div>
+                  <p className="mt-1 text-right text-xs text-muted-foreground">
+                    {achievement.progress} / {achievement.target} {achievement.unit}
+                  </p>
+                </div>
+              )}
+            </article>
+          ))}
         </div>
       </section>
 

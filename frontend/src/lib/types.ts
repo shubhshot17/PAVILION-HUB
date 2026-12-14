@@ -224,6 +224,7 @@ export interface TeamDetail extends Team {
 export interface PlayerProfile {
   player: Player
   team: Team
+  achievements: PlayerAchievement[]
   stats: {
     matches: number
     batting: {
@@ -245,6 +246,18 @@ export interface PlayerProfile {
     batting: { runs: number; balls: number; out: boolean; dismissal: string | null } | null
     bowling: { overs: string; runs: number; wickets: number } | null
   }[]
+}
+
+export interface PlayerAchievement {
+  id: string
+  title: string
+  description: string
+  target: number
+  unit: 'matches' | 'runs' | 'wickets'
+  progress: number
+  unlocked: boolean
+  date: string | null
+  matchId: string | null
 }
 
 export interface Dashboard {

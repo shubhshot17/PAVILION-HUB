@@ -103,6 +103,7 @@ test('tournament → match → ball-by-ball scoring → result, table, stats and
   assert.equal(profile.stats.batting.runs, 5)
   assert.equal(profile.stats.matches, 1)
   assert.equal(profile.recent[0].result, 'Lions XI won by 14 runs')
+  assert.ok(profile.achievements.some((item) => item.id === 'debut' && item.unlocked))
 
   const dashboard = await ok('GET', '/dashboard')
   assert.equal(dashboard.recent.length, 1)
