@@ -24,19 +24,9 @@ export function Logo({ compact = false }: { compact?: boolean }) {
     <span className="flex items-center gap-2.5">
       <span className="pavilion-logo flex size-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm">
         <svg viewBox="0 0 48 48" className="size-8" aria-hidden="true">
-          {/* Pavilion triangle roof hovering over the gate */}
-          <path d="M10 25.5 24 8l14 17.5" fill="none" stroke="#FDE68A" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="24" cy="8" r="1.6" fill="#FDE68A" />
-          {/* Three stumps */}
-          <rect x="13" y="27" width="4.5" height="16" rx="1.2" fill="#FFF7ED" />
-          <rect x="21.75" y="27" width="4.5" height="16" rx="1.2" fill="#FDE68A" />
-          <rect x="30.5" y="27" width="4.5" height="16" rx="1.2" fill="#FFF7ED" />
-          {/* Bails sitting on the stumps */}
-          <rect x="12" y="23" width="10.5" height="2.8" rx="1.4" fill="#FDE68A" />
-          <rect x="25.5" y="23" width="10.5" height="2.8" rx="1.4" fill="#FDE68A" />
-          {/* Red cricket ball in flight with seam */}
-          <circle cx="37" cy="10.5" r="5.2" fill="#DC2626" stroke="#7F1D1D" strokeWidth="1" />
-          <path d="M34.8 7.4c1.5 1.3 1.6 2.7.7 3.9-.9 1.2-.7 2.5.8 3.6" stroke="#FDE68A" strokeWidth="1" strokeLinecap="round" strokeDasharray=".8 1.4" />
+          <path d="M7 16c4.2-2 7.8-2.2 11.6-.8M5.5 24h11M7 32c4.2 2 7.8 2.2 11.6.8" fill="none" stroke="#FDE68A" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="29" cy="24" r="9.5" fill="#DC2626" stroke="#FFF7ED" strokeWidth="1.5" />
+          <path d="M25 15.5c5.2 3.3 7.5 6.1 8 8.5.5 2.5-.8 5.3-4 8.5" fill="none" stroke="#FFF7ED" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="1.1 1.8" />
         </svg>
       </span>
       {!compact && (
