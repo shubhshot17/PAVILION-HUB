@@ -24,9 +24,10 @@ export function Logo({ compact = false }: { compact?: boolean }) {
     <span className="flex items-center gap-2.5">
       <span className="pavilion-logo flex size-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm">
         <svg viewBox="0 0 48 48" className="size-8" aria-hidden="true">
-          <path d="M7 16c4.2-2 7.8-2.2 11.6-.8M5.5 24h11M7 32c4.2 2 7.8 2.2 11.6.8" fill="none" stroke="#FDE68A" strokeWidth="2.2" strokeLinecap="round" />
-          <circle cx="29" cy="24" r="9.5" fill="#DC2626" stroke="#FFF7ED" strokeWidth="1.5" />
-          <path d="M25 15.5c5.2 3.3 7.5 6.1 8 8.5.5 2.5-.8 5.3-4 8.5" fill="none" stroke="#FFF7ED" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="1.1 1.8" />
+          <path d="M24 5.5 38.5 11v11.2c0 9.1-5.8 16.7-14.5 20.3C15.3 38.9 9.5 31.3 9.5 22.2V11z" fill="#A64B23" fillOpacity=".32" stroke="#FDE68A" strokeWidth="1.7" strokeLinejoin="round" />
+          <path d="M18 20v14m6-14v14m6-14v14M16 18.5h7m2 0h7" fill="none" stroke="#FFF7ED" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="33.5" cy="14" r="4" fill="#FFF7ED" stroke="#FDE68A" strokeWidth="1" />
+          <path d="M32 10.5c2.2 1.2 3.1 2.5 3.2 3.7.1 1.2-.6 2.4-2.1 3.4" fill="none" stroke="#A64B23" strokeWidth="1" strokeLinecap="round" strokeDasharray=".8 1.3" />
         </svg>
       </span>
       {!compact && (
