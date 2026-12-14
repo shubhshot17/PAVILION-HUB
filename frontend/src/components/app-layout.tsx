@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { BarChart3, CalendarDays, Home, LogIn, LogOut, Plus, Shield, Trophy, UserRound, Users } from 'lucide-react'
+import { BarChart3, CalendarDays, Home, LogIn, LogOut, MessageCircle, Plus, Shield, Trophy, UserRound, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,6 +16,7 @@ const NAV = [
   { to: '/teams', label: 'Teams & players', icon: Shield },
   { to: '/players', label: 'Players', icon: Users },
   { to: '/stats', label: 'Stats', icon: BarChart3 },
+  { to: '/coach', label: 'Cricket Coach', icon: MessageCircle },
 ]
 
 export function Logo({ compact = false }: { compact?: boolean }) {

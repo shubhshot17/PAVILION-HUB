@@ -1,6 +1,6 @@
 import type {
   BallInput, Dashboard, Leaders, MatchDetail, MatchSummary, Player, PlayerProfile,
-  PlayerRegistration, StatQueryAnswer, StatQueryCatalog, StatQuerySpec, Team, TeamDetail, Tournament, TournamentDetail, User,
+  PlayerRegistration, CoachChatMessage, StatQueryAnswer, StatQueryCatalog, StatQuerySpec, Team, TeamDetail, Tournament, TournamentDetail, User,
 } from './types'
 import type { StoredBall } from './scoring'
 
@@ -125,4 +125,6 @@ export const api = {
   /** "Ask the scorecard": free text (or a direct spec) answered from stored stats. */
   statQueryCatalog: () => get<StatQueryCatalog>('/ai/catalog'),
   statQuery: (data: { question?: string; spec?: StatQuerySpec }) => post<StatQueryAnswer>('/ai/stats-query', data),
+  coachChat: (messages: CoachChatMessage[]) =>
+    post<{ reply: string; model: string }>('/ai/coach-chat', { messages }),
 }

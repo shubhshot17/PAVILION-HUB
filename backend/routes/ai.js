@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { config } from "../config.js";
 import { db } from "../db/mongo.js";
+import { answerCoachMessages } from "../lib/ai-coach.js";
 import { interpretQuestion } from "../lib/ai.js";
 import {
   answerSpec,
@@ -87,6 +88,32 @@ router.post("/stats-query", async (req, res) => {
     ...(note ? { note } : {}),
     aiEnabled: config.ai.enabled,
   });
+});
+
+/** POST /api/ai/coach-chat — practical cricket coaching conversation. */
+router.post("/coach-chat", async (req, res) => {
+  const data = body(req);
+  if (!Array.isArray(data.messages) || data.messages.length < 1 || data.messages.length > 12) {
+    throw new HttpError(400, "messages must contain between 1 and 12 chat messages");
+  }
+
+  const messages = data.messages.map((message) => {
+    if (!message || typeof message !== "object" || Array.isArray(message)) {
+      throw new HttpError(400, "Each chat message must be an object");
+    }
+    if (!["user", "assistant"].includes(message.role)) {
+      throw new HttpError(400, "Each chat message role must be user or assistant");
+    }
+    return {
+      role: message.role,
+      content: text({ content: message.content }, "content", { required: true, max: 1000 }),
+    };
+  });
+  if (messages[messages.length - 1].role !== "user") {
+    throw new HttpError(400, "The latest chat message must be from the user");
+  }
+
+  res.json(await answerCoachMessages(messages));
 });
 
 export default router;

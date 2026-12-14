@@ -7,6 +7,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { AuthProvider } from '@/lib/auth-context'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { HomePage } from '@/pages/home'
+import { CoachPage } from '@/pages/coach'
 import { LoginPage } from '@/pages/login'
 import { RegisterPage } from '@/pages/register'
 import { MatchPage } from '@/pages/match'
@@ -47,6 +48,7 @@ export default function App() {
             <Route path="players" element={<PlayersPage />} />
             <Route path="players/:id" element={<PlayerPage />} />
             <Route path="stats" element={<StatsPage />} />
+            <Route path="coach" element={<CoachPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
             <Route path="*" element={<NotFound />} />

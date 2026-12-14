@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { config } from "../config.js";
+import { answerCoachMessages } from "../lib/ai-coach.js";
 import { interpretLocally } from "../lib/ai.js";
 import { answerSpec, normalizeSpec } from "../lib/ai-grounding.js";
 import { emptyStats } from "../lib/stats.js";
@@ -211,3 +213,40 @@ test('worst economy is described as the highest economy, not "leads"', () => {
   assert.match(result.answer, /highest economy/)
   assert.doesNotMatch(result.answer, /leads/)
 })
+
+test("cricket coach sends conversation to the configured AI provider", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalAiConfig = { ...config.ai };
+  let request;
+  config.ai.enabled = true;
+  config.ai.apiKey = "test-key";
+  globalThis.fetch = async (url, options) => {
+    request = { url, options, body: JSON.parse(options.body) };
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: "Try watching the ball early." } }] }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  };
+
+  try {
+    const result = await answerCoachMessages([
+      { role: "user", content: "How do I play a yorker?" },
+      { role: "assistant", content: "Get your bat down early." },
+      { role: "user", content: "What drill can I practise?" },
+    ]);
+
+    assert.equal(result.reply, "Try watching the ball early.");
+    assert.equal(result.model, originalAiConfig.model);
+    assert.match(request.url, /\/chat\/completions$/);
+    assert.equal(request.options.headers.Authorization, "Bearer test-key");
+    assert.deepEqual(
+      request.body.messages.slice(1).map(({ role }) => role),
+      ["user", "assistant", "user"],
+    );
+    assert.equal(request.body.messages[0].role, "system");
+    assert.match(request.body.messages[0].content, /cricket skills coach/i);
+  } finally {
+    globalThis.fetch = originalFetch;
+    Object.assign(config.ai, originalAiConfig);
+  }
+});

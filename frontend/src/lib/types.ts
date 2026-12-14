@@ -304,3 +304,8 @@ export interface StatQueryCatalog {
   aiEnabled: boolean
   model: string | null
 }
+
+export type CoachChatMessage = {
+  role: 'user' | 'assistant'
+  content: string
+}
